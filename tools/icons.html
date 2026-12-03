@@ -1,0 +1,9 @@
+<html><body style="margin:0"><canvas id=c width=512 height=512></canvas>
+<script src="../js/data.js"></script><script src="../js/art.js"></script>
+<script>
+const c=document.getElementById('c').getContext('2d'),A=DDArt;
+const g=c.createRadialGradient(256,200,40,256,256,360);g.addColorStop(0,'#c79bff');g.addColorStop(1,'#6a34d6');c.fillStyle=g;c.fillRect(0,0,512,512);
+for(let i=0;i<12;i++){A.drawStar(c,60+Math.cos(i)*200+200*Math.sin(i*3)*.2+ (i*37%400),40+(i*53%160),10+(i%3)*4,i);}
+c.save();c.translate(215,345);c.scale(3.0,3.0);A.drawDog(c,DD_DATA.PUPS[0],0.25,{state:'woof'});c.restore();
+c.font='800 40px system-ui';c.fillStyle='#fff';c.fillText('♪',380,110);c.fillText('♫',430,150);
+</script></body></html>
