@@ -75,12 +75,12 @@
     { id: 'm1', name: 'Number Meadow', mode: 'number', theme: 'meadow', title: 'Number Catch 1–20',
       levels: [[1, 5], [1, 5], [6, 10], [1, 10], [11, 15], [16, 20], [11, 20], [1, 20]].map(([a, b], i) => ({ items: range(a, b), dots: b <= 10, rounds: 6 })) },
     { id: 'm2', name: 'Bone Beach', mode: 'math', theme: 'beach', title: 'Puppy Addition',
-      levels: [addFacts(3), addFacts(5), addFacts(9, 0, (a, b) => b === 1), addFacts(6), addFacts(10, 0, (a, b) => a === b), addFacts(8), addFacts(10, 0, (a, b) => a + b >= 6), addFacts(10)].map(f => ({ items: f, helper: true, rounds: 8 })) },
+      levels: [addFacts(3), addFacts(5), addFacts(9, 0, (a, b) => b === 1), addFacts(6), addFacts(10, 0, (a, b) => a === b), addFacts(8), addFacts(10, 0, (a, b) => a + b >= 6), addFacts(10)].map(f => ({ items: f, helper: true, rounds: 10 })) },
     { id: 'm3', name: 'Snowy Hills', mode: 'math', theme: 'snow', title: 'Puppy Subtraction', obstacles: 1,
-      levels: [subFacts(3), subFacts(5), subFacts(10, (a, b) => b === 1), subFacts(6), subFacts(10, (a, b) => b === a || b === 0), subFacts(8), subFacts(10, (a, b) => a >= 6), subFacts(10)].map(f => ({ items: f, helper: true, rounds: 8 })) },
+      levels: [subFacts(3), subFacts(5), subFacts(10, (a, b) => b === 1), subFacts(6), subFacts(10, (a, b) => b === a || b === 0), subFacts(8), subFacts(10, (a, b) => a >= 6), subFacts(10)].map(f => ({ items: f, helper: true, rounds: 10 })) },
     { id: 'm4', name: 'Candy Kingdom', mode: 'math', theme: 'candy', title: 'Super Math Dash', obstacles: 2, speed: 1.1,
       levels: [addFacts(15, 5, (a, b) => a + b > 10), subFacts(15, (a, b) => a > 10), addFacts(20, 5, (a, b) => a + b > 10), subFacts(20, (a, b) => a > 10),
-        addFacts(12).concat(subFacts(12)), addFacts(20, 10), subFacts(20, (a, b) => a >= 12 && b <= 9), addFacts(20, 4, (a, b) => a + b > 8).concat(subFacts(20, (a, b) => a > 8))].map((f, i) => ({ items: f, helper: i < 4, rounds: 8, choices: 4 })) }
+        addFacts(12).concat(subFacts(12)), addFacts(20, 10), subFacts(20, (a, b) => a >= 12 && b <= 9), addFacts(20, 4, (a, b) => a + b > 8).concat(subFacts(20, (a, b) => a > 8))].map((f, i) => ({ items: f, helper: i < 4, rounds: 10 })) }
   ];
   const BONUS = [
     { id: 'b1', name: 'Squishy Playground', mode: 'mix', theme: 'playground', title: 'Bonus: Squishy Word Party', bonus: true, price: 120, side: 'reading',
@@ -88,7 +88,7 @@
         { items: ['CREEPER IS GREEN', 'DOUGHNUT IS PURPLE', "TOASTEE IS A S'MORE"], sight: ['is', 'you', 'look', 'like'], rounds: 5 },
         { items: ['WE ALL GO DASH', 'MY PUP AND MY KITTY PLAY', 'THE SQUISHY FRIENDS CHEER'], sight: ['we', 'all', 'go', 'and'], rounds: 5 }] },
     { id: 'b2', name: 'Treat Island', mode: 'math', theme: 'island', title: 'Bonus: Treat Math Party', bonus: true, price: 120, side: 'math',
-      levels: [{ items: addFacts(10).concat(subFacts(10)), helper: true, rounds: 6 }, { items: addFacts(15, 3), rounds: 6, choices: 4 }, { items: addFacts(20, 4).concat(subFacts(20, (a, b) => a > 6)), rounds: 6, choices: 4 }] }
+      levels: [{ items: addFacts(10).concat(subFacts(10)), helper: true, rounds: 8 }, { items: addFacts(15, 3), rounds: 8 }, { items: addFacts(20, 4).concat(subFacts(20, (a, b) => a > 6)), rounds: 8 }] }
   ];
   // helpers
   function sentWords(s) { return s.split(' '); }
@@ -111,7 +111,26 @@
     { id: 'doughnut', name: 'Doughnut', say: 'Doughnut!', price: 10, sound: 'boing' },
     { id: 'turkey', name: 'Turkey', say: 'Turkey!', price: 15, sound: 'gobble' },
     { id: 'bluekitty', name: 'Blue Kitty', say: 'Blue Kitty!', price: 20, sound: 'meow' },
-    { id: 'creeper', name: 'Creeper', say: 'Creeper!', price: 25, sound: 'blip' }
+    { id: 'creeper', name: 'Creeper', say: 'Creeper!', price: 25, sound: 'blip' },
+    { id: 'caterpillar', name: 'Rainbow Caterpillar', say: 'Rainbow Caterpillar!', price: 10, sound: 'chirp' },
+    { id: 'reindeer', name: 'Sleepy Reindeer', say: 'Sleepy Reindeer!', price: 12, sound: 'jingle' },
+    { id: 'pumpkinpup', name: 'Pumpkin Pup', say: 'Pumpkin Pup!', price: 15, sound: 'yip' },
+    { id: 'bat', name: 'Shadow Bat', say: 'Shadow Bat!', price: 18, sound: 'screech' },
+    { id: 'bluealien', name: 'Blue Alien Buddy', say: 'Blue Alien Buddy!', price: 20, sound: 'warble' },
+    { id: 'giraffe', name: 'Tall Giraffe', say: 'Tall Giraffe!', price: 22, sound: 'hum' },
+    { id: 'boogie', name: 'Green Boogie', say: 'Green Boogie!', price: 25, sound: 'spooky' },
+    { id: 'skull', name: 'Pumpkin King Skull', say: 'Pumpkin King Skull!', price: 28, sound: 'rattle' },
+    { id: 'glitterkitty', name: 'Glitter Kitty', say: 'Glitter Kitty!', price: 30, sound: 'meow' },
+    { id: 'snowycat', name: 'Snowy Cat', say: 'Snowy Cat!', price: 32, sound: 'purr' },
+    { id: 'tigercat', name: 'Ginger Tiger Cat', say: 'Ginger Tiger Cat!', price: 35, sound: 'roar' },
+    { id: 'littlealien', name: 'Little Green Alien', say: 'Little Green Alien!', price: 38, sound: 'warble' },
+    { id: 'cocoa', name: 'Peppermint Cocoa', say: 'Peppermint Cocoa!', price: 40, sound: 'jingle' },
+    { id: 'kiki', name: 'Kiki Tabby', say: 'Kiki Tabby!', price: 42, sound: 'meow' },
+    { id: 'bluemush', name: 'Blue Mushroom', say: 'Blue Mushroom!', price: 45, sound: 'boing' },
+    { id: 'dolphin', name: 'Dolphin', say: 'Dolphin!', price: 48, sound: 'whistle' },
+    { id: 'octopus', name: 'Octopus', say: 'Octopus!', price: 50, sound: 'bloop' },
+    { id: 'rainbowmush', name: 'Rainbow Mushroom', say: 'Rainbow Mushroom!', price: 55, sound: 'sparkle' },
+    { id: 'duck', name: 'Puddles Duck', say: 'Puddles Duck!', price: 60, sound: 'quack' }
   ];
   const HATS = [
     { id: 'none', name: 'No Hat', price: 0 },
@@ -139,12 +158,13 @@
     checkpoint: 'Checkpoint!', level_done: 'Level complete! You did it!', new_world: 'A new world is open!', again: 'Here it comes again!',
     bonk: "Bonk! Back to the checkpoint!", unlocked: 'Unlocked!', looking_good: 'Looking good!', need_stars: 'Collect more stars to get this one!',
     badge: 'You earned a mastery badge!', three_stars: 'Three stars! Amazing!', read_it: "Let's read it!", ready: 'Ready? Go!',
-    squishy_cheer: 'Go go go! You can do it!', locked_level: 'Finish the level before to open this one!', bonus_open: 'A bonus world is open!'
+    squishy_cheer: 'Go go go! You can do it!', sideways: 'Turn me sideways!', red_star: 'Red star!', red_all: 'You found all three red stars!', red_two: 'Two red stars!', perfect: 'Perfect run!', jump_tip: 'Tap to jump! Tap again to jump higher!', locked_level: 'Finish the level before to open this one!', bonus_open: 'A bonus world is open!'
   };
   READING.concat(MATH, BONUS).forEach(w => { PHRASES['world_' + w.id] = w.name + '!'; });
   PUPS.forEach(p => { PHRASES['pup_' + p.id] = p.name + '!'; });
   SQUISHIES.forEach(q => { PHRASES['sq_' + q.id] = q.say; });
   HATS.concat(TRAILS).forEach(h => { if (h.id !== 'none') PHRASES['item_' + h.id] = h.name + '!'; });
-  const D = { PHRASES, LETTERS, LETTER_EMOJI, EMOJI, CVC, BIG, SENT4, SENT5, SIGHT, READING, MATH, BONUS, PUPS, SQUISHIES, HATS, TRAILS, NUM_WORDS, sentWords, wordKey };
+  const SONGS_FOR = { done: 'weasel', map: 'entertainer', shop: 'cancan', r1: 'bingo', r2: 'macdonald', r3: 'wheels', r4: 'twinkle', r5: 'happy', m1: 'rowboat', m2: 'yankee', m3: 'jingle', m4: 'tell', b1: 'spider', b2: 'camptown' };
+  const D = { SONGS_FOR, PHRASES, LETTERS, LETTER_EMOJI, EMOJI, CVC, BIG, SENT4, SENT5, SIGHT, READING, MATH, BONUS, PUPS, SQUISHIES, HATS, TRAILS, NUM_WORDS, sentWords, wordKey };
   if (typeof module !== 'undefined') module.exports = D; else root.DD_DATA = D;
 })(this);

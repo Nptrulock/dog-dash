@@ -3,18 +3,21 @@
 An ad-free, wait-free, Cat Dash-style learning runner made for Wesley (age 5), built for iPad.
 Live: https://nptrulock.github.io/dog-dash/
 
-- **Steer**: touch and drag (or tap) anywhere to glide the pup up/down; ArrowUp/ArrowDown or W/S on a keyboard.
-- **Reading Dash** (5 worlds × 8 levels): Letter & Phonics → CVC Word Builder → Blends & Big Words → Sentence Dash → Super Reader Mix.
-- **Math Dash** (4 worlds × 8 levels): Number Catch 1–20 → Puppy Addition → Puppy Subtraction → Super Math Dash (to 20).
-- **Bonus worlds** (bought with stars): Squishy Playground (reading) and Treat Island (math).
-- **Pup Shop**: 8 pups, 5 Squishy Friends (Toastee S'more, Doughnut, Turkey, Blue Kitty, Creeper), 6 hats/outfits, 5 dash trails.
-- No ads, no timers, no lives. Wrong catches just say "Oops, try again!"; bees in later worlds send you back to the last checkpoint instantly.
-- Progress saves in `localStorage` (stars, best stars per level, 10× 3-star mastery badge per world, unlocks, settings). Leaving mid-level resumes at the last checkpoint.
-- Voice: pre-recorded `edge-tts` en-US-AvaNeural clips in `audio/` (letters, phonics, words, sentences, numbers 0–20, phrases), Web Audio playback with HTML-audio and speechSynthesis fallbacks; iOS audio unlocks on the first tap. Music, barks and squishy sounds are synthesized with Web Audio.
+- **v2 play (Cat Dash pacing)**: each level is a short ~35-45 s auto-run that ends at a checkered finish line. **Tap to jump, tap again in the air for a higher double jump, hold to float**; swipe down (or ArrowDown) drops. Space / ArrowUp / W jump on a keyboard.
+- Targets (letters, words, numbers) come in columns at ground, one-jump and double-jump heights: be at the right height when the column reaches the pup. The prompt is spoken as each column appears, and spawning never waits for audio.
+- Hazards about every 3 s: short orange spike rows, step-up ledges and step-downs, small spike pits, platforms, stairs, and a longer spike pit crossed on a thin floating platform. **No lives**: a spike, a wall or a pit just bumps the pup up (Boing!) and he keeps running. The first level of every world shows little **TAP** markers before each jump.
+- **3 red stars per level** (one on a platform, one over a pit, one up high). They show as slots on the progress bar at the top; the map and the end screen show your best. Gold stars are still the Pup Shop currency.
+- **Unlocks**: level 1 of every world (Reading and Math) is open from the start; finishing a level opens the next one in that world. Bonus worlds open when bought.
+- **Reading Dash** (5 worlds × 8 levels), **Math Dash** (4 worlds × 8 levels), **Bonus worlds** (bought with stars): Squishy Playground (reading) and Treat Island (math).
+- **Pup Shop**: 8 pups, 24 Squishy Friends (10-60 stars), 6 hats/outfits, 5 dash trails.
+- **Music**: public-domain tunes sung by a synthesized dog choir (woof / arf / yip / howl) over bass, chords, drums and a counter-melody: one per world, plus map, shop and celebration songs. Settings has a music on/off switch and a volume slider.
+- **Landscape only**: the manifest is landscape, the app calls `screen.orientation.lock` where it can, and in portrait a "Turn me sideways!" screen pauses the game.
+- Progress saves in `localStorage` (`dogdash.save.v2`, migrated from v1 without losing stars or items; the v1 save stays as a backup). Leaving mid-level resumes at the last checkpoint. A stale checkpoint at or after the end restarts the level, and the HUD ↻ button starts it over.
+- Voice: pre-recorded `edge-tts` en-US-AvaNeural clips in `audio/`, Web Audio playback with HTML-audio and speechSynthesis fallbacks.
 
 ## Tools
 - `python3 tools/gen_audio.py` — generate/refresh voice clips + `audio/manifest.js` (copies shared clips from `../wesley-reading/audio`).
 - `python3 tools/make_icons.py` — render the app icons from the in-game art.
 - `python3 tools/build_sw.py` — stamp `version.js` + `sw.js` (run before each deploy).
-- `python3 tools/test.py [url]` — headless Chrome checks on iPad (1024×768) and iPhone (390×844); screenshots in `shots/`.
+- `python3 tools/test.py [url] [--quick]` — headless checks in Chrome (iPad 1024×768, iPad-UA emulation with audio that never resolves, portrait overlay, iPhone landscape) and real WebKit (iPad); screenshots in `shots/`. (`tools/test_v1.py` is the old v1 suite.)
 - Grown-ups: Settings ⚙️ → hold "open all levels" for 2 seconds.

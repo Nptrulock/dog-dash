@@ -2,37 +2,67 @@
 (function () {
   const D = window.DD_DATA, A = window.DDArt, AU = window.DDAudio, GM = window.DDGame;
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-  const KEY = 'dogdash.save.v1';
+  const KEY = 'dogdash.save.v2', KEY_V1 = 'dogdash.save.v1', SAVE_V = 2;
   const ALL = D.READING.concat(D.MATH, D.BONUS);
   const byId = id => ALL.find(w => w.id === id);
   // ---------------- save ----------------
   function fresh() {
-    const best = {}, plays = {}, mastery = {}; ALL.forEach(w => { best[w.id] = w.levels.map(() => 0); plays[w.id] = w.levels.map(() => 0); mastery[w.id] = 0; });
-    return { v: 1, stars: 0, earned: 0, best, plays, mastery, owned: { pups: ['golden'], squish: ['toastee'], hats: ['none'], trails: ['none'], areas: [] }, eq: { char: 'pup:golden', hat: 'none', trail: 'none' },
-      side: 'reading', world: { reading: 0, math: 0 }, resume: null, set: { music: 1, sfx: 1, voice: 1, speed: 1, letterAudio: 'both' }, unlockAll: false, seen: {} };
+    const best = {}, plays = {}, mastery = {}, done = {}; ALL.forEach(w => { best[w.id] = w.levels.map(() => 0); plays[w.id] = w.levels.map(() => 0); done[w.id] = w.levels.map(() => false); mastery[w.id] = 0; });
+    return { v: SAVE_V, stars: 0, earned: 0, best, plays, done, mastery, owned: { pups: ['golden'], squish: ['toastee'], hats: ['none'], trails: ['none'], areas: [] }, eq: { char: 'pup:golden', hat: 'none', trail: 'none' },
+      side: 'reading', world: { reading: 0, math: 0 }, resume: null, set: { music: 1, musicVol: .7, sfx: 1, voice: 1, speed: 1, letterAudio: 'both', tipSeen: 0 }, unlockAll: false, seen: {} };
   }
   let S = fresh();
+  // v1 -> v2 migration: keeps stars, items and mastery; "done" = any v1 finish; best now = red stars (0-3); stale resume cleared.
+  function migrate(o) {
+    const f = fresh(), v = +o.v || 1, num = x => (isFinite(+x) && +x > 0 ? Math.floor(+x) : 0), arr = x => Array.isArray(x) ? x : [];
+    const n = f; n.stars = num(o.stars); n.earned = Math.max(num(o.earned), n.stars);
+    ['pups', 'squish', 'hats', 'trails', 'areas'].forEach(k => { n.owned[k] = [...new Set(f.owned[k].concat(arr((o.owned || {})[k])))]; });
+    n.eq = Object.assign(f.eq, o.eq || {}); n.set = Object.assign(f.set, o.set || {}); n.world = Object.assign(f.world, o.world || {});
+    n.side = o.side === 'math' ? 'math' : 'reading'; n.unlockAll = !!o.unlockAll; n.seen = o.seen || {};
+    ALL.forEach(w => {
+      const ob = (o.best || {})[w.id] || [], op = (o.plays || {})[w.id] || [], od = (o.done || {})[w.id] || [];
+      n.plays[w.id] = w.levels.map((_, i) => num(op[i]));
+      n.done[w.id] = w.levels.map((_, i) => v >= 2 ? !!od[i] : num(ob[i]) > 0);
+      n.best[w.id] = w.levels.map((_, i) => v >= 2 ? Math.min(3, num(ob[i])) : 0);
+      n.mastery[w.id] = num((o.mastery || {})[w.id]);
+    });
+    const [ck, cid] = String(n.eq.char || '').split(':');
+    if (!((ck === 'pup' && D.PUPS.some(p => p.id === cid)) || (ck === 'sq' && D.SQUISHIES.some(q => q.id === cid)))) n.eq.char = 'pup:golden';
+    n.resume = v >= 2 ? validResume(o.resume) : null;
+    n.v = SAVE_V; return n;
+  }
+  function validResume(r) { if (!r) return null; const w = byId(r.w), lv = w && w.levels[r.l]; if (!lv || !(r.r > 0) || r.r >= lv.rounds) return null; return { w: r.w, l: r.l, r: Math.floor(r.r), red: Math.max(0, Math.min(3, r.red | 0)) }; }
   function load() {
+    let raw = null;
     try {
-      const raw = localStorage.getItem(KEY); if (!raw) return;
-      const o = JSON.parse(raw), f = fresh();
-      S = Object.assign(f, o); S.set = Object.assign(f.set, o.set || {}); S.owned = Object.assign(f.owned, o.owned || {}); S.eq = Object.assign(f.eq, o.eq || {}); S.world = Object.assign(f.world, o.world || {});
-      ALL.forEach(w => { ['best', 'plays'].forEach(k => { const a = (o[k] && o[k][w.id]) || []; S[k][w.id] = w.levels.map((_, i) => +a[i] || 0); }); S.mastery[w.id] = +((o.mastery || {})[w.id]) || 0; });
-    } catch (e) { S = fresh(); }
+      raw = localStorage.getItem(KEY); let from = 'v2';
+      if (!raw) { raw = localStorage.getItem(KEY_V1); from = 'v1'; }
+      if (!raw) return;
+      S = migrate(JSON.parse(raw)); window.__ddMigrated = from;
+      if (from === 'v1') save(); // the v1 save stays untouched as a backup
+    } catch (e) { try { if (raw) localStorage.setItem('dogdash.save.bak.' + Date.now(), raw); } catch (e2) {} S = fresh(); }
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
   // ---------------- helpers ----------------
   function worldsFor(side) { const main = side === 'reading' ? D.READING : D.MATH; return main.concat(D.BONUS.filter(b => b.side === side && S.owned.areas.includes(b.id))); }
-  function worldUnlocked(side, idx) {
-    if (S.unlockAll || idx === 0) return true; const ws = worldsFor(side), w = ws[idx];
-    if (w.bonus) return S.owned.areas.includes(w.id);
-    const prev = ws[idx - 1]; return S.best[prev.id][prev.levels.length - 1] > 0;
-  }
-  function levelUnlocked(w, i) { return S.unlockAll || i === 0 || S.best[w.id][i - 1] > 0; }
+  // v2: every world's first level is open from the start; finishing a level opens the next one in that world.
+  function worldUnlocked(side, idx) { const w = worldsFor(side)[idx]; return !!w && (S.unlockAll || !w.bonus || S.owned.areas.includes(w.id)); }
+  function levelUnlocked(w, i) { return S.unlockAll || i === 0 || !!(S.done[w.id] && S.done[w.id][i - 1]); }
   function curChar() { const [k, id] = S.eq.char.split(':'); if (k === 'sq') { const q = D.SQUISHIES.find(s => s.id === id); return Object.assign({ kind: 'sq' }, q); } return D.PUPS.find(p => p.id === id) || D.PUPS[0]; }
   function charName() { return curChar().name; }
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.tm); toast.tm = setTimeout(() => t.classList.remove('show'), 2200); }
-  function show(id) { $$('.screen').forEach(s => s.classList.toggle('show', s.id === id)); cur = id; if (id === 'map') renderMap(); if (id === 'shop') renderShop(); }
+  function show(id) { $$('.screen').forEach(s => s.classList.toggle('show', s.id === id)); cur = id; if (id === 'map') { renderMap(); AU.playMusic(D.SONGS_FOR.map); } if (id === 'shop') { renderShop(); AU.playMusic(D.SONGS_FOR.shop); } checkRotate(); }
+  // ---------------- force landscape ----------------
+  let rotPaused = false, rotSaid = 0;
+  function isPortrait() { try { return window.matchMedia('(orientation: portrait)').matches; } catch (e) { return innerHeight > innerWidth; } }
+  function checkRotate() {
+    const el = $('#rotate'); if (!el) return; const p = isPortrait();
+    el.classList.toggle('show', p);
+    if (p && cur === 'game' && !rotPaused) { rotPaused = true; GM.pause(true); }
+    if (p && AU.AU.unlocked && performance.now() - rotSaid > 6000) { rotSaid = performance.now(); AU.say([['p', 'sideways']]); }
+    if (!p && rotPaused) { rotPaused = false; if (cur === 'game' && $('#pauseMenu').classList.contains('hidden')) GM.pause(false); }
+  }
+  function lockLandscape() { try { const o = screen.orientation; if (o && o.lock) { const pr = o.lock('landscape'); if (pr && pr.catch) pr.catch(() => {}); } } catch (e) {} }
   let cur = 'start';
   function fitCanvas(cv) { const r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); const w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } return { w: r.width, h: r.height, d }; }
   // ---------------- FX confetti on DOM screens ----------------
@@ -77,19 +107,19 @@
     $$('.tab').forEach(b => b.classList.toggle('on', b.dataset.side === S.side));
     $('#mapStars').textContent = S.stars;
     $('#wName').textContent = w.name; $('#wSub').textContent = (w.bonus ? 'Bonus World' : 'World ' + (idx + 1)) + ' · ' + w.title.replace('Bonus: ', '');
-    const m = S.mastery[w.id]; const bd = $('#wBadge'); bd.textContent = (m >= 10 ? '🏅 Mastered!' : '🏅 ' + m + '/10'); bd.classList.toggle('gold', m >= 10); bd.title = '3-star finishes in this world (replays count!)';
+    const m = S.mastery[w.id]; const bd = $('#wBadge'); bd.textContent = (m >= 10 ? '🏅 Mastered!' : '🏅 ' + m + '/10'); bd.classList.toggle('gold', m >= 10); bd.title = 'Perfect runs (0 or 1 oops) in this world - replays count!';
     $('#wPrev').disabled = idx === 0; $('#wNext').disabled = idx >= ws.length - 1;
-    $('#wLocked').classList.toggle('hidden', open);
+    $('#wLocked').classList.add('hidden');
     $('#musicBtn').classList.toggle('off', !S.set.music);
     const cv = $('#mapCanvas'), g = fitCanvas(cv); mapGeo = mapPoints(g.w, g.h);
     const box = $('#mapNodes'); box.innerHTML = '';
     let currentIdx = -1;
     w.levels.forEach((lv, i) => {
-      const unlocked = open && levelUnlocked(w, i), b = S.best[w.id][i];
-      if (unlocked && b === 0 && currentIdx < 0) currentIdx = i;
-      const el = document.createElement('button'); el.className = 'node' + (unlocked ? '' : ' locked'); el.dataset.level = i;
+      const unlocked = open && levelUnlocked(w, i), b = S.best[w.id][i], dn = S.done[w.id][i];
+      if (unlocked && !dn && currentIdx < 0) currentIdx = i;
+      const el = document.createElement('button'); el.className = 'node' + (unlocked ? '' : ' locked') + (dn ? ' done' : ''); el.dataset.level = i; el.dataset.red = b;
       const [x, y] = mapGeo.nodes[i]; el.style.left = x + 'px'; el.style.top = y + 'px';
-      el.innerHTML = unlocked ? `<span class="num">${i + 1}</span><span class="ico">${w.mode === 'math' || w.mode === 'number' ? '🦴' : '🎵'}</span><span class="stars">${[0, 1, 2].map(k => `<i class="${k < b ? '' : 'e'}">⭐</i>`).join('')}</span>` : '🔒';
+      el.innerHTML = unlocked ? `<span class="num">${i + 1}</span><span class="ico">${w.mode === 'math' || w.mode === 'number' ? '🦴' : '🎵'}</span><span class="stars red">${[0, 1, 2].map(k => `<i class="${k < b ? 'on' : 'e'}"></i>`).join('')}</span>` : '🔒';
       el.setAttribute('aria-label', 'Level ' + (i + 1));
       el.onclick = () => { if (!unlocked) { el.classList.remove('wiggle'); void el.offsetWidth; el.classList.add('wiggle'); AU.sfx('oops'); AU.say([['p', open ? 'locked_level' : 'locked_level']]); return; } AU.sfx('tap'); playLevel(w, i); };
       box.appendChild(el);
@@ -97,15 +127,18 @@
     if (currentIdx < 0) { currentIdx = 0; for (let i = w.levels.length - 1; i >= 0; i--) if (open && levelUnlocked(w, i)) { currentIdx = i; break; } }
     mapGeo.current = currentIdx; const curEl = box.querySelector(`[data-level="${currentIdx}"]`); if (curEl && open) curEl.classList.add('current');
     const pEl = document.createElement('button'); pEl.className = 'portalHit'; pEl.setAttribute('aria-label', 'Portal to next world'); pEl.style.left = mapGeo.portal[0] + 'px'; pEl.style.top = mapGeo.portal[1] + 'px'; pEl.onclick = portalTap; box.appendChild(pEl);
-    D.SQUISHIES.forEach((q, i) => { const e = document.createElement('button'); e.className = 'cameoHit'; e.dataset.sq = q.id; e.setAttribute('aria-label', q.name); e.style.left = mapGeo.cameos[i][0] + 'px'; e.style.top = mapGeo.cameos[i][1] + 'px'; e.onclick = () => { cheer[q.id] = performance.now(); AU.sfx(q.sound); AU.say([['p', 'sq_' + q.id]]); }; box.appendChild(e); });
+    const ids = cameoIds(performance.now());
+    mapGeo.cameos.forEach((pos, i) => { const e = document.createElement('button'); e.className = 'cameoHit'; e.dataset.slot = i; e.dataset.sq = ids[i]; e.style.left = pos[0] + 'px'; e.style.top = pos[1] + 'px'; e.onclick = () => { const id = cameoIds(performance.now())[i], q = D.SQUISHIES.find(s => s.id === id); cheer[id] = performance.now(); AU.sfx(q.sound); AU.say([['p', 'sq_' + q.id]]); }; box.appendChild(e); });
     if (!mapRaf) mapRaf = requestAnimationFrame(mapLoop);
   }
+  // 5 map spots rotate through all the squishy friends (a new crew every 8 s)
+  function cameoIds(now) { const n = D.SQUISHIES.length, base = Math.floor(now / 8000) * 5; return [0, 1, 2, 3, 4].map(k => D.SQUISHIES[(base + k) % n].id); }
   function nextWorldOpen() { const ws = worldsFor(S.side), i = S.world[S.side]; return i < ws.length - 1 && worldUnlocked(S.side, i + 1); }
   function portalTap() {
     const ws = worldsFor(S.side), i = S.world[S.side];
     if (nextWorldOpen()) { S.world[S.side] = i + 1; save(); AU.sfx('unlock'); confetti(60); AU.say([['p', 'world_' + ws[i + 1].id]]); renderMap(); }
     else if (i >= ws.length - 1) { AU.sfx('oops'); toast('More worlds in the Pup Shop! 🗺️'); }
-    else { AU.sfx('oops'); AU.say([['p', 'locked_level']]); toast('Finish level 8 to open the portal!'); }
+    else { AU.sfx('oops'); toast('More worlds in the Pup Shop! 🗺️'); }
   }
   function mapLoop(now) {
     if (cur !== 'map') { mapRaf = 0; return; }
@@ -121,8 +154,9 @@
     c.setLineDash([2, 22]); c.lineWidth = 9; c.strokeStyle = '#ffcf3a'; c.stroke(); c.setLineDash([]);
     A.drawPortal(c, mapGeo.portal[0], mapGeo.portal[1], 46, t, !nextWorldOpen());
     // squishy cameos (cheering)
-    D.SQUISHIES.forEach((q, i) => {
-      const [x, y] = mapGeo.cameos[i], ch = cheer[q.id] && now - cheer[q.id] < 1200, owned = S.owned.squish.includes(q.id);
+    const cids = cameoIds(now); $$('.cameoHit').forEach((e, i) => { if (e.dataset.sq !== cids[i]) { e.dataset.sq = cids[i]; } });
+    cids.forEach((id, i) => {
+      const q = D.SQUISHIES.find(s => s.id === id), [x, y] = mapGeo.cameos[i], ch = cheer[q.id] && now - cheer[q.id] < 1200, owned = S.owned.squish.includes(q.id);
       c.save(); c.translate(x, y - (ch ? Math.abs(Math.sin(t * 12)) * 20 : 0)); c.scale(.5, .5); if (!owned) c.globalAlpha = .9;
       A.drawSquishy(c, q.id, t + i, { state: ch || Math.sin(t * 1.3 + i * 2) > .85 ? 'woof' : 'idle' }); c.restore();
       if (ch || Math.sin(t * 1.3 + i * 2) > .85) { c.font = '800 16px ' + A.FONT; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = A.OL; c.fillStyle = '#fff'; c.strokeText(ch ? q.name + '!' : 'Go pup!', x, y - 42); c.fillText(ch ? q.name + '!' : 'Go pup!', x, y - 42); }
@@ -136,37 +170,39 @@
   let playing = null;
   function playLevel(w, i, restart) {
     stopLoops();
-    const fromRound = !restart && S.resume && S.resume.w === w.id && S.resume.l === i ? S.resume.r : 0;
+    const rs = validResume(S.resume), useRs = !restart && rs && rs.w === w.id && rs.l === i;
+    const fromRound = useRs ? rs.r : 0, red = useRs ? rs.red : 0;
     playing = { w, i };
-    S.resume = { w: w.id, l: i, r: fromRound }; save();
+    S.resume = fromRound ? { w: w.id, l: i, r: fromRound, red } : null; save();
     show('game');
     $('#pauseMenu').classList.add('hidden'); $('#doneMenu').classList.add('hidden');
-    requestAnimationFrame(() => GM.start(w, i, { char: curChar(), hat: S.eq.hat, trail: S.eq.trail, speed: +S.set.speed || 1, opts: { letterAudio: S.set.letterAudio }, fromRound }));
+    requestAnimationFrame(() => { GM.start(w, i, { char: curChar(), hat: S.eq.hat, trail: S.eq.trail, speed: +S.set.speed || 1, opts: { letterAudio: S.set.letterAudio, tipSeen: S.set.tipSeen }, fromRound, red, cameoPool: D.SQUISHIES.map(q => q.id) }); rotPaused = false; checkRotate(); });
     if (fromRound) toast('Back at checkpoint ' + fromRound + '! 🚩');
   }
   function stopLoops() { cancelAnimationFrame(mapRaf); mapRaf = 0; }
-  GM.hooks.onCheckpoint = r => { if (playing) { S.resume = { w: playing.w.id, l: playing.i, r }; save(); } };
+  GM.hooks.onCheckpoint = (r, red) => { if (playing) { S.resume = r ? validResume({ w: playing.w.id, l: playing.i, r, red }) : null; save(); } };
   GM.hooks.onComplete = res => {
-    const w = res.world, i = res.lvIdx, wasWorldDone = S.best[w.id][w.levels.length - 1] > 0;
-    const bonus = res.rating * 3, total = res.stars + bonus;
+    const w = res.world, i = res.lvIdx, red = Math.max(0, Math.min(3, res.red | 0)), nextNew = i < w.levels.length - 1 && !S.done[w.id][i];
+    const bonus = red * 3 + (res.perfect ? 3 : 0), total = res.stars + bonus;
     S.stars += total; S.earned += total; S.plays[w.id][i]++;
-    const prevBest = S.best[w.id][i]; S.best[w.id][i] = Math.max(prevBest, res.rating);
-    if (res.rating === 3) S.mastery[w.id]++;
-    S.resume = null; save();
+    S.done[w.id][i] = true; S.best[w.id][i] = Math.max(S.best[w.id][i] || 0, red);
+    if (res.perfect) S.mastery[w.id]++;
+    S.set.tipSeen = 1; S.resume = null; save();
     const notes = [];
-    if (res.rating === 3 && S.mastery[w.id] === 10) notes.push('🏅 Mastery badge for ' + w.name + '!');
-    if (!wasWorldDone && i === w.levels.length - 1 && !w.bonus) notes.push('🌀 The portal is open! A new world awaits!');
-    const ds = $('#doneStars'); ds.innerHTML = [0, 1, 2].map(k => `<i class="${k < res.rating ? '' : 'e'}" style="animation-delay:${.2 + k * .25}s">⭐</i>`).join('');
+    if (res.perfect && S.mastery[w.id] === 10) notes.push('🏅 Mastery badge for ' + w.name + '!');
+    if (nextNew) notes.push('🔓 Level ' + (i + 2) + ' is open!');
+    const ds = $('#doneStars'); ds.innerHTML = [0, 1, 2].map(k => `<i class="${k < red ? 'on' : 'e'}" style="animation-delay:${.2 + k * .25}s"></i>`).join(''); ds.dataset.red = red;
     $('#doneEarn').textContent = '+' + total + ' ⭐  (' + res.stars + ' caught + ' + bonus + ' bonus)';
     $('#doneNote').textContent = notes.join(' ');
-    $('#doneTitle').textContent = res.rating === 3 ? 'Pawsome! 3 Stars!' : 'Level Complete!';
+    $('#doneTitle').textContent = red === 3 ? 'All 3 Red Stars!' : res.perfect ? 'Perfect Run!' : 'Level Complete!';
     $('#dNext').textContent = i < w.levels.length - 1 ? 'Next ▶' : 'Map ▶';
     $('#doneMenu').classList.remove('hidden');
-    doneCameo = { id: (S.owned.squish.length ? S.owned.squish : ['toastee'])[Math.floor(Math.random() * S.owned.squish.length)] || 'toastee', t0: performance.now() };
+    doneCameo = { id: D.SQUISHIES[Math.floor(Math.random() * D.SQUISHIES.length)].id, t0: performance.now() };
     if (!doneRaf) doneRaf = requestAnimationFrame(doneLoop);
     confetti(120); AU.sfx('win');
     const q = D.SQUISHIES.find(s => s.id === doneCameo.id); AU.sfx(q.sound, .9);
-    AU.say([['p', res.rating === 3 ? 'three_stars' : 'level_done']].concat(notes.length && notes[0].includes('portal') ? [['p', 'new_world']] : []).concat(res.rating === 3 && S.mastery[w.id] === 10 ? [['p', 'badge']] : []));
+    AU.playMusic(D.SONGS_FOR.done);
+    AU.say([['p', red === 3 ? 'red_all' : red === 2 ? 'red_two' : 'level_done']].concat(res.perfect ? [['p', 'perfect']] : [], res.perfect && S.mastery[w.id] === 10 ? [['p', 'badge']] : []));
     window.__ddLast = res;
   };
   let doneRaf = 0, doneCameo = null;
@@ -179,7 +215,7 @@
     c.save(); c.translate(g.w * .72, g.h * .62 + (1 - u) * 100 - Math.abs(Math.sin(t * 6 + 1)) * 10); c.scale(.62, .62); c.rotate(Math.sin(t * 8) * .1); A.drawSquishy(c, doneCameo.id, t, { state: 'woof' }); c.restore();
     doneRaf = requestAnimationFrame(doneLoop);
   }
-  function leaveGame() { GM.stop(); AU.stopVoice(); $('#pauseMenu').classList.add('hidden'); $('#doneMenu').classList.add('hidden'); AU.playMusic('happy'); show('map'); }
+  function leaveGame() { GM.stop(); AU.stopVoice(); $('#pauseMenu').classList.add('hidden'); $('#doneMenu').classList.add('hidden'); show('map'); }
   // ---------------- shop ----------------
   let shopTab = 'pups', heroRaf = 0;
   const shopItems = {
@@ -250,16 +286,20 @@
     heroRaf = requestAnimationFrame(heroLoop);
   }
   // ---------------- settings ----------------
-  function applySound() { AU.setOpts({ music: S.set.music, sfx: S.set.sfx, voice: S.set.voice }); $('#musicBtn').classList.toggle('off', !S.set.music); $('#pMusic').textContent = '🎵 Music: ' + (S.set.music ? 'On' : 'Off'); }
+  function applySound() { AU.setOpts({ music: S.set.music, musicVol: S.set.musicVol == null ? .7 : +S.set.musicVol, sfx: S.set.sfx, voice: S.set.voice }); $('#musicBtn').classList.toggle('off', !S.set.music); $('#pMusic').textContent = '🎵 Music: ' + (S.set.music ? 'On' : 'Off'); }
   function openSettings() {
-    $('#sMusic').checked = !!S.set.music; $('#sSfx').checked = !!S.set.sfx; $('#sVoice').checked = !!S.set.voice; $('#sSpeed').value = String(S.set.speed); $('#sLetters').value = S.set.letterAudio;
+    $('#sMusic').checked = !!S.set.music; $('#sSfx').checked = !!S.set.sfx; $('#sVoice').checked = !!S.set.voice; $('#sSpeed').value = String(S.set.speed); $('#sVol').value = String(Math.round((S.set.musicVol == null ? .7 : S.set.musicVol) * 100)); $('#sLetters').value = S.set.letterAudio;
     $('#sUnlock').textContent = S.unlockAll ? '🔒 Grown-ups: hold to re-lock levels' : '🔓 Grown-ups: hold to open all levels';
     $('#buildId').textContent = '(build ' + (window.APP_BUILD || 'dev') + ')';
     $('#setMenu').classList.remove('hidden');
   }
   // ---------------- wire up ----------------
   function bind() {
-    $('#startBtn').onclick = () => { AU.unlock(); applySound(); AU.playMusic('happy'); AU.say([['p', 'welcome']]); show('map'); };
+    $('#startBtn').onclick = () => { AU.unlock(); applySound(); lockLandscape(); AU.say([['p', 'welcome']]); show('map'); };
+    $('#sVol').addEventListener('input', () => { S.set.musicVol = +$('#sVol').value / 100; applySound(); });
+    $('#restartBtn').onclick = () => { AU.sfx('tap'); GM.stop(); if (playing) { S.resume = null; save(); playLevel(playing.w, playing.i, true); } };
+    try { window.matchMedia('(orientation: portrait)').addEventListener('change', checkRotate); } catch (e) {}
+    window.addEventListener('orientationchange', () => setTimeout(checkRotate, 50));
     $$('.tab').forEach(b => b.onclick = () => { S.side = b.dataset.side; save(); AU.sfx('tap'); AU.say([['p', S.side]]); renderMap(); });
     $('#wPrev').onclick = () => { if (S.world[S.side] > 0) { S.world[S.side]--; save(); AU.sfx('tap'); AU.say([['p', 'world_' + curWorld().id]]); renderMap(); } };
     $('#wNext').onclick = () => { if (S.world[S.side] < worldsFor(S.side).length - 1) { S.world[S.side]++; save(); AU.sfx('tap'); AU.say([['p', 'world_' + curWorld().id]]); renderMap(); } };
@@ -268,13 +308,13 @@
     $$('.stab').forEach(b => b.onclick = () => { shopTab = b.dataset.tab; AU.sfx('tap'); renderShop(); });
     $('#musicBtn').onclick = () => { S.set.music = S.set.music ? 0 : 1; save(); applySound(); };
     $('#setBtn').onclick = openSettings;
-    $('#sClose').onclick = () => { S.set.music = $('#sMusic').checked ? 1 : 0; S.set.sfx = $('#sSfx').checked ? 1 : 0; S.set.voice = $('#sVoice').checked ? 1 : 0; S.set.speed = +$('#sSpeed').value; S.set.letterAudio = $('#sLetters').value; save(); applySound(); $('#setMenu').classList.add('hidden'); if (cur === 'map') renderMap(); };
+    $('#sClose').onclick = () => { S.set.music = $('#sMusic').checked ? 1 : 0; S.set.sfx = $('#sSfx').checked ? 1 : 0; S.set.voice = $('#sVoice').checked ? 1 : 0; S.set.speed = +$('#sSpeed').value; S.set.musicVol = +$('#sVol').value / 100; S.set.letterAudio = $('#sLetters').value; save(); applySound(); $('#setMenu').classList.add('hidden'); if (cur === 'map') renderMap(); };
     let holdT = 0; const ub = $('#sUnlock');
     const startHold = e => { e.preventDefault(); ub.classList.add('holding'); holdT = setTimeout(() => { S.unlockAll = !S.unlockAll; save(); ub.classList.remove('holding'); AU.sfx('unlock'); toast(S.unlockAll ? 'All levels open 🔓' : 'Levels locked again 🔒'); openSettings(); }, 1800); };
     const endHold = () => { clearTimeout(holdT); ub.classList.remove('holding'); };
     ub.addEventListener('pointerdown', startHold); ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => ub.addEventListener(n, endHold));
     $('#pauseBtn').onclick = () => { GM.pause(true); $('#pauseMenu').classList.remove('hidden'); };
-    $('#pResume').onclick = () => { $('#pauseMenu').classList.add('hidden'); GM.pause(false); };
+    $('#pResume').onclick = () => { $('#pauseMenu').classList.add('hidden'); if (!rotPaused) GM.pause(false); };
     $('#pRestart').onclick = () => { GM.stop(); if (playing) { S.resume = null; playLevel(playing.w, playing.i, true); } };
     $('#pMap').onclick = leaveGame;
     $('#pMusic').onclick = () => { S.set.music = S.set.music ? 0 : 1; save(); applySound(); };
@@ -282,12 +322,12 @@
     $('#dAgain').onclick = () => { if (playing) playLevel(playing.w, playing.i, true); };
     $('#dMap').onclick = leaveGame;
     $('#dNext').onclick = () => { if (!playing) return leaveGame(); const { w, i } = playing; if (i < w.levels.length - 1) playLevel(w, i + 1, true); else leaveGame(); };
-    window.addEventListener('resize', () => { if (cur === 'map') renderMap(); GM.resize(); });
+    window.addEventListener('resize', () => { checkRotate(); if (cur === 'map') renderMap(); GM.resize(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); } });
     GM.bindInput();
   }
-  load(); bind(); applySound();
+  load(); bind(); applySound(); checkRotate();
   startRaf = requestAnimationFrame(startLoop);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-  window.__dd = { S: () => S, save, load, show, renderMap, renderShop, playLevel, worldsFor, byId, GM, setTab: t => { shopTab = t; renderShop(); }, fresh: () => { S = fresh(); save(); } };
+  window.__dd = { S: () => S, save, load, show, renderMap, renderShop, playLevel, worldsFor, byId, GM, setTab: t => { shopTab = t; renderShop(); }, fresh: () => { S = fresh(); save(); }, migrate, validResume, worldUnlocked, levelUnlocked, cameoIds, checkRotate, KEY };
 })();
