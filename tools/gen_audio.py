@@ -13,15 +13,19 @@ words = {}
 def addw(t): words.setdefault(key(t), t.lower())
 for g in D['CVC']: [addw(w) for w in g]
 for g in D['BIG']: [addw(w) for w in g]
+for keyn in ('MAGICE', 'DIGRAPH', 'COMPOUND', 'TWOSYL', 'LONGV'):
+    for w in D.get(keyn, []): addw(w)
 sents = {}
-for w in D['READING'] + D['BONUS']:
+for w in D['READING'] + D['BONUS'] + D.get('ENDLESS', []):
     for lv in w['levels']:
+        if w['mode'] == 'word':
+            for t in lv['items']: addw(t)
         if w['mode'] in ('sentence', 'mix'):
             for s in lv['items']:
                 sents[key(s)] = s.lower().capitalize() + '.'
                 for t in s.split(): addw(t)
             for t in lv.get('sight', []): addw(t)
-for t in D['SIGHT']: addw(t)
+for t in D['SIGHT'] + D.get('SIGHT2', []): addw(t)
 SAY = {'i': 'I', 'a': 'a', 'wesley': 'Wesley', 'smore': "s'more", 'toastee': 'Toastee', 'read': 'read', 'live': 'live', 'lives': 'lives', 'dad': 'Dad', 'mom': 'Mom', 'doughnut': 'Doughnut', 'creeper': 'Creeper'}
 for k, v in SAY.items():
     if k in words: words[k] = v

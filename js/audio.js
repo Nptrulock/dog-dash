@@ -177,7 +177,25 @@
     camptown: { name: 'Camptown Races', bpm: 144, key: 0, mel: 'G4:.5 G4:.5 E4:.5 G4:.5 A4:.5 G4:.5 E4 E4:.5 D4:1.5 E4:.5 D4:1.5 G4:.5 G4:.5 E4:.5 G4:.5 A4:.5 G4:.5 E4 D4:.5 D4:.5 E4:.5 D4:.5 C4:2 C4:.75 C4:.25 E4:.5 G4:.5 C5:2 A4:.75 A4:.25 C5:.5 A4:.5 G4:2 E4:.5 G4:.5 G4:.5 E4:.5 G4:.5 A4:.5 G4:.5 E4 D4:.5 D4:.5 E4:.5 D4:.5 C4:2' },
     entertainer: { name: 'The Entertainer', bpm: 112, key: 0, mel: 'D4:.25 D#4:.25 E4:.25 C5:.5 E4:.25 C5:.5 E4:.25 C5:1.25 C5:.25 D5:.25 D#5:.25 E5:.25 C5:.25 D5:.25 E5:.5 B4:.25 D5:.5 C5:1.5 D4:.25 D#4:.25 E4:.25 C5:.5 E4:.25 C5:.5 E4:.25 C5:1.25 A4:.25 G4:.25 F#4:.25 A4:.25 C5:.25 E5:.5 D5:.25 C5:.25 A4:.25 D5:1.5' },
     cancan: { name: 'Can-Can (Galop Infernal)', bpm: 120, key: 0, mel: 'C4:.5 C4:.5 D4:.25 F4:.25 E4:.25 D4:.25 G4:.5 G4:.5 G4:.25 A4:.25 E4:.25 F4:.25 D4:.5 D4:.5 D4:.25 F4:.25 E4:.25 D4:.25 C4:.25 C5:.25 B4:.25 A4:.25 G4:.25 F4:.25 E4:.25 D4:.25 C4:.5 C4:.5 D4:.25 F4:.25 E4:.25 D4:.25 G4:.5 G4:.5 G4:.25 A4:.25 E4:.25 F4:.25 D4:.25 G4:.25 D4:.25 E4:.25 C4 R' },
-    weasel: { name: 'Pop Goes the Weasel', bpm: 120, key: 0, mel: 'C4 C4:.5 D4 D4:.5 E4:.5 G4:.5 E4:.5 C4 G3:.5 C4 C4:.5 D4 D4:.5 E4:1.5 C4 G3:.5 C4 C4:.5 D4 D4:.5 E4:.5 G4:.5 E4:.5 C4 R:.5 A4:1.5 D4 F4:.5 E4:1.5 C4:1.5' }
+    weasel: { name: 'Pop Goes the Weasel', bpm: 120, key: 0, mel: 'C4 C4:.5 D4 D4:.5 E4:.5 G4:.5 E4:.5 C4 G3:.5 C4 C4:.5 D4 D4:.5 E4:1.5 C4 G3:.5 C4 C4:.5 D4 D4:.5 E4:.5 G4:.5 E4:.5 C4 R:.5 A4:1.5 D4 F4:.5 E4:1.5 C4:1.5' },
+    mary: { name: 'Mary Had a Little Lamb', bpm: 132, key: 0, mel: 'E4 D4 C4 D4 E4 E4 E4:2 D4 D4 D4:2 E4 G4 G4:2 E4 D4 C4 D4 E4 E4 E4 E4 D4 D4 E4 D4 C4:2' },
+    london: { name: 'London Bridge', bpm: 128, key: 0, mel: 'G4 A4 G4 F4 E4 F4 G4:2 D4 E4 F4:2 E4 F4 G4:2 G4 A4 G4 F4 E4 F4 G4:2 D4:2 G4:2 E4:2 C4:2' },
+    frere: { name: 'Frere Jacques', bpm: 120, key: 0, mel: 'C4 D4 E4 C4 C4 D4 E4 C4 E4 F4 G4:2 E4 F4 G4:2 G4:.5 A4:.5 G4:.5 F4:.5 E4 C4 G4:.5 A4:.5 G4:.5 F4:.5 E4 C4 C4 G3 C4:2 C4 G3 C4:2' },
+    susanna: { name: 'Oh Susanna', bpm: 132, key: 0, mel: 'C4 D4 E4 G4 G4 A4 G4 E4 C4 D4 E4 E4 D4 C4 D4:2 C4 D4 E4 G4 G4 A4 G4 E4 C4 D4 E4 E4 D4 D4 C4:2' },
+    mountain: { name: "She'll Be Coming Round the Mountain", bpm: 136, key: 0, mel: 'C4 F4 F4 F4 F4 F4 F4 A4 C5 A4 F4:2 F4 A4 A4 A4 A4 A4 C5 C5 A4 F4:2 C5 C5 C5 A4 C5 A4 F4 D4 C4 F4 F4 F4 E4 D4 C4:2' },
+    oldman: { name: 'This Old Man', bpm: 130, key: 0, mel: 'G4 E4 G4:2 G4 E4 G4:2 A4 G4 F4 E4 D4 E4 F4:2 G4 E4 G4:2 G4 E4 G4:2 A4 G4 F4 E4 D4:2 C4:2' },
+    skip: { name: 'Skip to My Lou', bpm: 134, key: 0, mel: 'C4 C4 C4 E4 G4 G4 G4:2 A4 A4 A4 C5 G4:2 G4 E4 E4 E4 G4 C4 C4 C4:2 D4 D4 D4 F4 E4 D4 C4:2' },
+    saints: { name: 'When the Saints Go Marching In', bpm: 126, key: 0, mel: 'C4 E4 F4 G4:3 C4 E4 F4 G4:3 C4 E4 F4 G4 E4 C4 E4 D4:3 E4 E4 D4 C4 C4 E4 G4 G4 G4 F4:2 E4 F4 G4 E4 C4 D4 C4:3' },
+    clementine: { name: 'Oh My Darling Clementine', bpm: 120, key: 0, mel: 'C4 C4 C4 G3 A3 A3 A3 E4 G4 G4 E4 C4 D4 D4 D4:2 D4 E4 D4 C4 C4 B3 A3 G3:2 C4 C4 C4 G3 A3 A3 A3 E4 G4 G4 E4 C4 D4 D4 G4 E4 C4:2' },
+    railroad: { name: "I've Been Working on the Railroad", bpm: 128, key: 0, mel: 'C4 C4 C4 E4 G4:2 E4 G4:2 A4:2 G4:3 E4 E4 E4 G4 C5:2 G4 C5:2 D5 C5:3 G4 A4 G4 E4 C4 D4 E4 D4 C4:3' },
+    lou: { name: 'Skip to My Lou (reprise)', bpm: 140, key: 5, mel: 'F4 F4 F4 A4 C5 C5 C5:2 D5 D5 D5 F5 C5:2 C5 A4 A4 A4 C5 F4 F4 F4:2 G4 G4 G4 Bb4 A4 G4 F4:2' },
+    polly: { name: 'Polly Wolly Doodle', bpm: 138, key: 0, mel: 'C4 F4 F4 F4 F4 A4 C5:2 A4 F4 A4 C5 A4 F4:2 C4 F4 F4 F4 F4 A4 C5 A4 G4 F4 E4 D4 C4:2' },
+    home: { name: 'Home on the Range', bpm: 112, key: 0, mel: 'C4 F4 F4 A4 C5 C5 D5 C5 A4 F4 G4 A4 G4 F4:2 C4 F4 F4 A4 C5 C5 D5 C5 A4 G4 F4 E4 D4 C4:2' },
+    buffalo: { name: 'Buffalo Gals', bpm: 130, key: 0, mel: 'C4 C4 E4 G4 G4 E4 C4 D4 E4 D4 C4:2 C4 C4 E4 G4 G4 A4 G4 E4 D4 E4 D4 C4:2' },
+    turkey: { name: 'Turkey in the Straw', bpm: 140, key: 0, mel: 'G4 G4 A4 G4 E4 G4 C5:2 G4 G4 A4 G4 E4 D4 C4:2 C4 E4 G4 G4 A4 G4 E4 C4 D4 E4 D4 C4:2' },
+    shortnin: { name: "Shortnin' Bread", bpm: 134, key: 0, mel: 'C4 C4 C4 E4 G4 G4 E4 C4 D4 D4 D4 F4 E4 D4 C4:2 C4 C4 C4 E4 G4 A4 G4 E4 D4 E4 D4 C4:2' },
+    grace: { name: 'Amazing Grace', bpm: 100, key: 0, mel: 'C4 F4:2 A4 F4 A4:2 G4 F4:2 D4 C4:2 C4 F4:2 A4 F4 A4:2 C5:2 A4 C5 A4 F4:2 C4 D4 F4:3' },
+    muffin: { name: 'Do You Know the Muffin Man', bpm: 126, key: 0, mel: 'C4 C4 C4 D4 E4 E4 D4 C4 E4 F4 G4:2 C4 C4 C4 D4 E4 E4 D4 C4 G4 F4 E4 D4 C4:2' }
   };
   const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   function parseMel(s) { const out = []; let b = 0; s.trim().split(/\s+/).forEach(tok => { const [n, d] = tok.split(':'), dur = d ? +d : 1; if (n !== 'R') { const m = /^([A-G])(#|b)?(\d)$/.exec(n); if (m) out.push({ b, d: dur, m: 12 * (+m[3] + 1) + NOTE[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) }); } b += dur; }); return { notes: out, len: Math.ceil(b / 2) * 2 }; }
