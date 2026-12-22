@@ -170,6 +170,12 @@
     if (hat === 'shades') { const { x, y, w } = A.eyes; rr(c, x - w / 2 - 4, y - 7, w / 2, 13, 5); P(c, '#1d1226', 3); rr(c, x + 4, y - 7, w / 2, 13, 5); P(c, '#1d1226', 3); c.beginPath(); c.moveTo(x - 4, y - 3); c.lineTo(x + 4, y - 3); P(c, null, 3); c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(x - w / 2, y - 4, 5, 3); c.fillRect(x + 8, y - 4, 5, 3); }
     if (hat === 'bowtie') { const { x, y } = A.neck; [-1, 1].forEach(s => { c.beginPath(); c.moveTo(x, y); c.lineTo(x + s * 14, y - 9); c.lineTo(x + s * 14, y + 9); c.closePath(); P(c, '#ff3b7a', 3); }); ell(c, x, y, 4.5, 4.5); P(c, '#ffd23a', 3); }
     if (hat === 'helmet') { const { x, y, r } = A.head; ell(c, x, y, r, r); c.fillStyle = 'rgba(190,230,255,.35)'; c.fill(); c.lineWidth = 5; c.strokeStyle = '#e8eef7'; c.stroke(); c.lineWidth = 2; c.strokeStyle = OL; c.stroke(); c.beginPath(); c.arc(x, y, r * .8, Math.PI * 1.15, Math.PI * 1.45); c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 4; c.stroke(); }
+    if (hat === 'party') { const { x, y } = A.top; c.beginPath(); c.moveTo(x - 16, y + 8); c.lineTo(x, y - 28); c.lineTo(x + 16, y + 8); c.closePath(); P(c, '#ff6fa8', 3.5); c.fillStyle = '#ffd23a'; c.beginPath(); c.arc(x, y - 28, 5, 0, TAU); c.fill(); }
+    if (hat === 'flower') { const { x, y } = A.top; for (let k = 0; k < 6; k++) { ell(c, x + Math.cos(k * 1.05) * 16, y + 2 + Math.sin(k * 1.05) * 6, 7, 6); P(c, ['#ff6fa8', '#ffd23a', '#b88cff', '#5be37a', '#4ab8ff', '#ff8a3a'][k], 2.5); } }
+    if (hat === 'wizard') { const { x, y } = A.top; c.beginPath(); c.moveTo(x - 22, y + 8); c.lineTo(x + 4, y - 34); c.lineTo(x + 18, y + 8); c.closePath(); P(c, '#6b4cff', 3.5); rr(c, x - 24, y + 4, 44, 8, 4); P(c, '#ffd23a', 3); }
+    if (hat === 'phones') { const { x, y, w } = A.eyes; rr(c, x - w / 2 - 10, y - 10, 12, 20, 5); P(c, '#3b2346', 3); rr(c, x + w / 2 - 2, y - 10, 12, 20, 5); P(c, '#3b2346', 3); c.beginPath(); c.arc(x, y - 16, w / 2 + 6, Math.PI, 0); c.lineWidth = 4; c.strokeStyle = '#ffd23a'; c.stroke(); }
+    if (hat === 'bandana') { const { x, y } = A.neck; c.beginPath(); c.moveTo(x - 16, y - 4); c.lineTo(x + 16, y - 4); c.lineTo(x + 10, y + 16); c.lineTo(x, y + 8); c.lineTo(x - 10, y + 16); c.closePath(); P(c, '#ff3b5c', 3); }
+    if (hat === 'halo') { const { x, y } = A.top; c.beginPath(); c.ellipse(x, y - 10, 20, 7, 0, 0, TAU); c.lineWidth = 5; c.strokeStyle = '#ffd23a'; c.stroke(); c.lineWidth = 2; c.strokeStyle = OL; c.stroke(); }
   }
   // ---------------- props ----------------
   function drawStar(c, x, y, r, t, empty, red) {
@@ -260,7 +266,22 @@
     snow: { sky: ['#a9d4ff', '#f2f8ff'], sun: 1, mtn: 1, ground: '#f6fbff', ground2: '#d9e8f8', mid: 'pines', flakes: 1, song: 'dreamy' },
     candy: { sky: ['#ffadd8', '#fff1fa'], sun: 1, far: '#ffc9e6', far2: '#ffb0d8', ground: '#ff94c9', ground2: '#ffffff', mid: 'candy', song: 'march' },
     playground: { sky: ['#8fe0ff', '#fffbe0'], sun: 1, far: '#a5e384', far2: '#86d36a', ground: '#8bd46a', ground2: '#6fc152', mid: 'play', song: 'bounce' },
-    island: { sky: ['#62ccff', '#fff3db'], sun: 1, sea: 1, ground: '#f7dc9c', ground2: '#ecc87a', mid: 'islands', song: 'happy' }
+    island: { sky: ['#62ccff', '#fff3db'], sun: 1, sea: 1, ground: '#f7dc9c', ground2: '#ecc87a', mid: 'islands', song: 'happy' },
+    garden: { sky: ['#9be7ff', '#f4ffe8'], sun: 1, far: '#b6ea8e', far2: '#93db6d', ground: '#79cc52', ground2: '#68b746', mid: 'flowers', song: 'bounce' },
+    farm: { sky: ['#8fd8ff', '#fff6d8'], sun: 1, far: '#c6e38a', far2: '#9dcc5a', ground: '#d2b06a', ground2: '#b8904a', mid: 'fence', song: 'happy' },
+    forest: { sky: ['#7ec8a0', '#e8ffe8'], sun: 1, far: '#4eaa62', far2: '#3d8f50', ground: '#4f9a45', ground2: '#3d7d36', mid: 'trees', song: 'bounce' },
+    creek: { sky: ['#7ed0ff', '#e8fbff'], sun: 1, sea: 1, ground: '#8fd46a', ground2: '#6fbf4e', mid: 'trees', song: 'happy' },
+    mountain: { sky: ['#9ecfff', '#f4f8ff'], sun: 1, mtn: 1, ground: '#8fbf6a', ground2: '#6ea04e', mid: 'pines', song: 'dreamy' },
+    ocean: { sky: ['#5ec8ff', '#e8f8ff'], sun: 1, sea: 1, ground: '#f3d48a', ground2: '#e0bc68', mid: 'palms', song: 'happy' },
+    castle: { sky: ['#3a2468', '#c9a0ff'], moon: 1, stars: 1, far: '#4a2e80', ground: '#5a3d8a', ground2: '#ffd36a', mid: 'city', song: 'march' },
+    desert: { sky: ['#ffd27a', '#fff1c8'], sun: 1, far: '#f0c070', far2: '#e0a850', ground: '#f0c878', ground2: '#d4a04a', mid: 'flowers', song: 'bounce' },
+    mine: { sky: ['#6a5a48', '#d8c4a0'], sun: 1, far: '#8a7058', far2: '#6a5340', ground: '#8a7058', ground2: '#6a5340', mid: 'pines', song: 'march' },
+    safari: { sky: ['#ffd27a', '#fff4d0'], sun: 1, far: '#e0c060', far2: '#c8a848', ground: '#d4b45a', ground2: '#b8943e', mid: 'trees', song: 'happy' },
+    jungle: { sky: ['#5ecf8a', '#e8ffe0'], sun: 1, far: '#2f9a4a', far2: '#24803c', ground: '#3d8f3a', ground2: '#2d702c', mid: 'trees', song: 'bounce' },
+    volcano: { sky: ['#ff8a4a', '#ffe0b0'], sun: 1, far: '#c45a32', far2: '#a34424', ground: '#8a4030', ground2: '#ffb14a', mid: 'pines', song: 'march' },
+    bakery: { sky: ['#ffd6ea', '#fff4e8'], sun: 1, far: '#ffc0d8', far2: '#f0a8c4', ground: '#f0c090', ground2: '#d4a070', mid: 'candy', song: 'happy' },
+    library: { sky: ['#f0d8b0', '#fff6e4'], sun: 1, far: '#d4b48a', far2: '#c4a070', ground: '#c98a52', ground2: '#a86e3c', mid: 'trees', song: 'dreamy' },
+    galaxy: { sky: ['#14082e', '#3a1a6e'], moon: 1, stars: 1, far: '#2a1458', ground: '#2a1850', ground2: '#ffcf3a', mid: 'puffs', song: 'dreamy' }
   };
   function drawScene(c, theme, W, H, scroll, t, gyOverride, noGround) {
     const T = THEMES[theme] || THEMES.backyard, gy = gyOverride || H - 64;

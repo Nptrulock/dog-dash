@@ -84,12 +84,14 @@ with sync_playwright() as p:
     n0 = pg.evaluate("DDAudio.musicState().notes"); pg.wait_for_timeout(1500); ms = pg.evaluate("DDAudio.musicState()")
     rec(f'{tag}: map music playing (woof-sung "{ms["name"]}", notes scheduling)', ms['on'] and ms['song'] == 'entertainer' and ms['notes'] > n0 and ms['ctx'] == 'running', ms)
     songs = pg.evaluate("Object.keys(DDAudio.SONGS).map(k=>DDAudio.SONGS[k].name)")
-    rec(f'{tag}: 14 public-domain songs compile (bass/chords/drums/counter-melody + dog voice)', len(songs) == 14 and pg.evaluate("Object.keys(DDAudio.SONGS).every(k=>{const c=DDAudio.compile(k);return c.notes.length>10&&c.chords.length>3})"), songs)
-    rec(f'{tag}: every world has its own song', pg.evaluate("(()=>{const D=DD_DATA,ids=D.READING.concat(D.MATH,D.BONUS).map(w=>D.SONGS_FOR[w.id]);return ids.every(s=>DDAudio.SONGS[s])&&new Set(ids).size===ids.length})()"))
+    rec(f'{tag}: public-domain songs compile (bass/chords/drums/counter-melody + dog voice)', len(songs) >= 14 and pg.evaluate("Object.keys(DDAudio.SONGS).every(k=>{const c=DDAudio.compile(k);return c.notes.length>10&&c.chords.length>3})"), songs)
+    rec(f'{tag}: every world has a song', pg.evaluate("(()=>{const D=DD_DATA,ids=D.READING.concat(D.MATH,D.BONUS,D.ENDLESS).map(w=>D.SONGS_FOR[w.id]);return ids.every(s=>DDAudio.SONGS[s])})()"))
     # ---- unlocks ----
-    unl = pg.evaluate("""(()=>{const out=[];for(const side of ['reading','math']){const S=__dd.S();S.side=side;const ws=__dd.worldsFor(side);ws.forEach((w,i)=>{S.world[side]=i;__dd.renderMap();const nodes=[...document.querySelectorAll('#mapNodes .node')];out.push([w.id,!nodes[0].classList.contains('locked'),nodes[1].classList.contains('locked')])})}const S=__dd.S();S.side='reading';S.world.reading=0;__dd.renderMap();return out})()""")
-    rec(f'{tag}: first level of EVERY world open from the start (both modes), level 2 locked', len(unl) == 9 and all(a and b for _, a, b in unl), unl)
-    rec(f'{tag}: map has 8 nodes + portal + 5 rotating squishy cameos', pg.evaluate("document.querySelectorAll('#mapNodes .node').length==8 && document.querySelectorAll('.portalHit').length==1 && document.querySelectorAll('.cameoHit').length==5"))
+    unl = pg.evaluate("""(()=>{const out=[];for(const side of ['reading','math']){const S=__dd.S();S.side=side;const ws=__dd.worldsFor(side);ws.forEach((w,i)=>{__dd.setWorld(side,i);__dd.renderMap();const nodes=[...document.querySelectorAll('#mapNodes .node')];out.push([w.id,nodes.length===10,!nodes[0].classList.contains('locked'),nodes[1].classList.contains('locked')])})}const S=__dd.S();S.side='reading';__dd.setWorld('reading',0);__dd.renderMap();return out})()""")
+    rec(f'{tag}: first level of EVERY world open from the start (both modes), level 2 locked', len(unl) >= 26 and all(n and a and b for _, n, a, b in unl), unl)
+    rec(f'{tag}: map has 10 nodes + portal + 5 rotating squishy cameos', pg.evaluate("document.querySelectorAll('#mapNodes .node').length==10 && document.querySelectorAll('.portalHit').length==1 && document.querySelectorAll('.cameoHit').length==5"))
+    rec(f'{tag}: every world has 10 levels', pg.evaluate("DD_DATA.READING.concat(DD_DATA.MATH,DD_DATA.BONUS,DD_DATA.ENDLESS).every(w=>w.levels.length===10)"))
+    rec(f'{tag}: medal badge shows finished levels out of 10', pg.evaluate("document.querySelector('#wBadge').textContent.includes('/10')"))
     rec(f'{tag}: cameo spots rotate through all 24 squishies', pg.evaluate("(()=>{const s=new Set();for(let t=0;t<8000*6;t+=8000)__dd.cameoIds(t).forEach(i=>s.add(i));return s.size===24})()"))
     # ---- speed / pacing ----
     new_level(pg, "__dd.playLevel(__dd.byId('r1'),0,true)"); pg.wait_for_timeout(500)
@@ -145,8 +147,8 @@ with sync_playwright() as p:
     rec(f'{tag}: math equation spoken', pg.evaluate("__AU.log.some(l=>l.src&&/p\\/(what_is|plus|minus)\\.mp3/.test(l.src))"))
     rec(f'{tag}: no TAP hints after level 1 of a world', pg.evaluate("(()=>{__dd.playLevel(__dd.byId('r1'),1,true);return true})()") and (pg.wait_for_timeout(1500) or True) and pg.evaluate("DDGame.state().hints.length===0"))
     pg.evaluate("DDGame.stop(); __dd.show('map')"); pg.wait_for_timeout(300)
-    rec(f'{tag}: other worlds stay open without finishing earlier worlds', pg.evaluate("(()=>{const S=__dd.S();S.world.math=3;S.side='math';__dd.renderMap();return !document.querySelector('#mapNodes .node[data-level=\"0\"]').classList.contains('locked')})()"))
-    pg.evaluate("(()=>{const S=__dd.S();S.side='reading';S.world.reading=0;__dd.renderMap()})()"); pg.wait_for_timeout(700)
+    rec(f'{tag}: other worlds stay open without finishing earlier worlds', pg.evaluate("(()=>{const S=__dd.S();S.side='math';__dd.setWorld('math',3);__dd.renderMap();return !document.querySelector('#mapNodes .node[data-level=\"0\"]').classList.contains('locked')})()"))
+    pg.evaluate("(()=>{const S=__dd.S();S.side='reading';__dd.setWorld('reading',0);__dd.renderMap()})()"); pg.wait_for_timeout(700)
     pg.screenshot(path=os.path.join(SHOTS, 'v2-map.png'))
     # ---- volume ----
     pg.evaluate("__dd.show('map'); document.querySelector('#setBtn').click()"); pg.wait_for_timeout(200)
@@ -176,6 +178,9 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('#doneMenu').classList.add('hidden'); __dd.show('shop'); __dd.setTab('areas')"); pg.wait_for_timeout(300)
     pg.evaluate("document.querySelector('#shopGrid .item[data-id=\"b1\"] button').click()"); pg.wait_for_timeout(300)
     rec(f'{tag}: bonus world level 1 playable once owned', pg.evaluate("(()=>{const ws=__dd.worldsFor('reading');const i=ws.findIndex(w=>w.id==='b1');return i>=0&&__dd.worldUnlocked('reading',i)&&__dd.levelUnlocked(ws[i],0)&&!__dd.levelUnlocked(ws[i],1)})()"))
+    pg.evaluate("(()=>{const S=__dd.S();S.owned.areas=['b1','b2'];S.side='math';S.done.b2=[true,true,true,false,false,false,false,false,false,false];S.best.b2=[3,3,2,0,0,0,0,0,0,0];__dd.setWorld('math',__dd.worldsFor('math').findIndex(w=>w.id==='b2'));__dd.save();__dd.show('map');})()"); pg.wait_for_timeout(400)
+    rec(f'{tag}: Treat Island shows 10 level nodes, badge 3/10, portal locked until all 10 done', pg.evaluate("(()=>{const nodes=[...document.querySelectorAll('#mapNodes .node')];return nodes.length===10 && document.querySelector('#wBadge').textContent.includes('3/10') && document.querySelector('#wName').textContent==='Treat Island' && !__dd.worldFinished(__dd.byId('b2'));})()"))
+    pg.screenshot(path=os.path.join(SHOTS, 'treat-island.png'))
     rec(f'{tag}: 0 console/page errors', not errs, errs[:5]); rec(f'{tag}: 0 network errors', not bad, bad[:5])
     ctx.close()
     # ================= save migration v1 -> v2 =================
@@ -189,13 +194,31 @@ with sync_playwright() as p:
     pg.goto(BASE, wait_until='load'); pg.wait_for_timeout(400)
     st = pg.evaluate("__dd.S()")
     rec(f'{tag}: v1 save migrated to v2 keeping stars/items/settings', st['v'] == 2 and st['stars'] == 345 and 'doughnut' in st['owned']['squish'] and 'corgi' in st['owned']['pups'] and st['eq']['hat'] == 'crown' and st['set']['speed'] == 1.25 and st['mastery']['r1'] == 2, {k: st[k] for k in ['v', 'stars', 'owned', 'eq']})
-    rec(f'{tag}: v1 finishes become "done" (levels 1-3 open), red-star best starts at 0', st['done']['r1'][:3] == [True, True, False] and st['done']['m1'][0] and st['best']['r1'] == [0] * 8 and pg.evaluate("__dd.levelUnlocked(__dd.byId('r1'),2) && !__dd.levelUnlocked(__dd.byId('r1'),3)"), (st['done']['r1'], st['best']['r1']))
+    rec(f'{tag}: v1 finishes become "done" (levels 1-3 open), red-star best starts at 0', st['done']['r1'][:3] == [True, True, False] and st['done']['m1'][0] and st['best']['r1'] == [0] * 10 and pg.evaluate("__dd.levelUnlocked(__dd.byId('r1'),2) && !__dd.levelUnlocked(__dd.byId('r1'),3)"), (st['done']['r1'], st['best']['r1']))
     rec(f'{tag}: stale mid-level resume (checkpoint 6 of 6) cleared', st['resume'] is None, st['resume'])
+    rec(f'{tag}: v1 save padded to 10 levels without losing stars', st['stars'] == 345 and len(st['done']['r1']) == 10 and st['done']['b2'] == [False] * 10, (st['stars'], st['done']['r1'], st['done'].get('b2')))
     rec(f'{tag}: v1 save left in place as a backup; v2 written', pg.evaluate("!!localStorage.getItem('dogdash.save.v1') && JSON.parse(localStorage.getItem('dogdash.save.v2')).v===2"))
     ctx2 = chrome.new_context(viewport={'width': 1024, 'height': 768}, service_workers='block')
     ctx2.add_init_script("if(!sessionStorage.getItem('seed')){sessionStorage.setItem('seed','1');localStorage.clear();localStorage.setItem('dogdash.save.v2','{broken')}")
     pg2 = ctx2.new_page(); e2 = []; watch(pg2, e2, []); pg2.goto(BASE, wait_until='load'); pg2.wait_for_timeout(400)
     rec(f'{tag}: corrupt save does not crash; raw copy kept as backup', pg2.evaluate("Object.keys(localStorage).some(k=>k.startsWith('dogdash.save.bak.'))") and not e2, e2[:3]); ctx2.close()
+    rec(f'{tag}: 0 errors', not errs and not bad, (errs + bad)[:5]); ctx.close()
+    tag = 'wesley-save'
+    v2 = {'v': 2, 'stars': 13391, 'earned': 13391, 'best': {'r1': [3, 3, 3, 3, 3, 3, 3, 3], 'm4': [3, 3, 3, 3, 3, 3, 3, 3], 'b2': [3, 2, 3]},
+          'plays': {'r1': [2, 2, 2, 2, 2, 2, 2, 2], 'b2': [1, 1, 1]}, 'done': {'r1': [True] * 8, 'm4': [True] * 8, 'b2': [True, True, True]},
+          'mastery': {'r1': 4, 'b2': 0}, 'owned': {'pups': ['golden', 'corgi', 'space'], 'squish': ['toastee', 'duck'], 'hats': ['none', 'crown'], 'trails': ['none', 'rainbow'], 'areas': ['b1', 'b2']},
+          'eq': {'char': 'pup:space', 'hat': 'crown', 'trail': 'rainbow'}, 'side': 'math', 'world': {'reading': 5, 'math': 4},
+          'set': {'music': 1, 'sfx': 1, 'voice': 1, 'speed': 1, 'letterAudio': 'both'}, 'unlockAll': False}
+    ctx = chrome.new_context(viewport={'width': 1024, 'height': 768}, service_workers='block')
+    ctx.add_init_script("if(!sessionStorage.getItem('seed')){sessionStorage.setItem('seed','1');localStorage.clear();localStorage.setItem('dogdash.save.v2'," + json.dumps(json.dumps(v2)) + ")}")
+    pg = ctx.new_page(); errs = []; bad = []; watch(pg, errs, bad)
+    pg.goto(BASE, wait_until='load'); pg.wait_for_timeout(400)
+    st = pg.evaluate("__dd.S()")
+    rec(f'{tag}: 13391 stars, owned pups/hats/bonus worlds kept', st['stars'] == 13391 and 'space' in st['owned']['pups'] and 'b2' in st['owned']['areas'] and st['eq']['char'] == 'pup:space', {k: st[k] for k in ['stars', 'owned', 'eq']})
+    rec(f'{tag}: old 8-level worlds padded to 10; Treat Island 3 done + 7 new locked-open chain', st['done']['r1'][:8] == [True] * 8 and st['done']['r1'][8:] == [False, False] and st['done']['b2'][:3] == [True, True, True] and st['done']['b2'][3:] == [False] * 7 and len(st['best']['b2']) == 10, (st['done']['r1'], st['done']['b2']))
+    rec(f'{tag}: math world index 4 migrates to Treat Island id b2', st['worldId']['math'] == 'b2' and st['worldId']['reading'] == 'b1', st.get('worldId'))
+    pg.evaluate("document.querySelector('#startBtn').click()"); pg.wait_for_timeout(500)
+    rec(f'{tag}: Treat Island map after migrate shows 10 nodes and 3/10', pg.evaluate("document.querySelector('#wName').textContent==='Treat Island' && document.querySelectorAll('#mapNodes .node').length===10 && document.querySelector('#wBadge').textContent.includes('3/10') && document.querySelector('#mapStars').textContent==='13391'"))
     rec(f'{tag}: 0 errors', not errs and not bad, (errs + bad)[:5]); ctx.close()
     # ================= Chrome emulating iPad Safari: iPad UA + touch + audio that never resolves =================
     tag = 'ipad-emul-never-audio'

@@ -31,7 +31,11 @@
     if (m === 'sentence') return fill(lv.items, n).map(s => ({ type: 'sentence', text: s, seq: D.sentWords(s) }));
     if (m === 'mix') { const ss = fill(lv.items, Math.ceil(n / 2)), sw = fill(lv.sight, Math.floor(n / 2)), r = []; for (let i = 0; i < n; i++) r.push(i % 2 === 0 ? { type: 'sentence', text: ss[i / 2], seq: D.sentWords(ss[i / 2]) } : { type: 'sight', word: sw[(i - 1) / 2], seq: [sw[(i - 1) / 2], sw[(i - 1) / 2]] }); return r; }
     if (m === 'number') return fill(lv.items, n).map(k => ({ type: 'number', n: k, seq: [k, k] }));
-    if (m === 'math') return fill(lv.items, n).map(([op, a, b]) => ({ type: 'math', op, a, b, ans: op === '+' ? a + b : a - b, seq: [op === '+' ? a + b : a - b] }));
+    if (m === 'math') return fill(lv.items, n).map(item => {
+      const [op, a, b] = item;
+      if (op === '+?') return { type: 'math', op: '+', a, b, miss: 1, ans: b - a, seq: [b - a] };
+      return { type: 'math', op, a, b, ans: op === '+' ? a + b : a - b, seq: [op === '+' ? a + b : a - b] };
+    });
     return [];
   }
   function choicesFor(world, lvIdx, lv) { if (lv.choices) return lv.choices; if ((world.id === 'r1' || world.id === 'm1') && lvIdx < 2) return 2; return 3; }
@@ -61,7 +65,7 @@
     if (r.type === 'sentence') return [['p', 'build'], ['s', r.text]];
     if (r.type === 'sight') return [['p', 'find_word'], ['w', r.word]];
     if (r.type === 'number') return [['p', 'catch_number'], ['n', r.n]];
-    if (r.type === 'math') return [['p', 'what_is'], ['n', r.a], ['p', r.op === '+' ? 'plus' : 'minus'], ['n', r.b]];
+    if (r.type === 'math') return r.miss ? [['p', 'missing'], ['n', r.a], ['p', 'plus'], ['n', r.b]] : [['p', 'what_is'], ['n', r.a], ['p', r.op === '+' ? 'plus' : 'minus'], ['n', r.b]];
     return [];
   }
   function catchItems(r, v) {
@@ -78,7 +82,7 @@
     if (r.type === 'sentence') return [['s', r.text], pr];
     if (r.type === 'sight') return [['w', r.word], pr];
     if (r.type === 'number') return [['n', r.n], pr];
-    if (r.type === 'math') return [['n', r.a], ['p', r.op === '+' ? 'plus' : 'minus'], ['n', r.b], ['p', 'equals'], ['n', r.ans], pr];
+    if (r.type === 'math') return r.miss ? [['n', r.a], ['p', 'plus'], ['n', r.ans], ['p', 'equals'], ['n', r.b], pr] : [['n', r.a], ['p', r.op === '+' ? 'plus' : 'minus'], ['n', r.b], ['p', 'equals'], ['n', r.ans], pr];
     return [pr];
   }
   function preloadLevel() { const it = []; G.rounds.forEach(r => { it.push(...promptItems(r), ...doneItems(r)); r.seq.forEach(v => it.push(...catchItems(r, v))); }); ['oops_0', 'oops_1', 'oops_2', 'bonk', 'level_done'].forEach(p => it.push(['p', p])); for (let i = 0; i < 6; i++) it.push(['p', 'praise_' + i]); AU.preload(it); }
@@ -138,7 +142,7 @@
     G.featTypes = (G.featTypes || []).concat(type);
     return L;
   }
-  function obstacleKinds() { const th = G.world.theme; return { living: ['block', 'ball'], city: ['ball', 'puff'], clouds: ['puff'], snow: ['snow'], candy: ['gum'], island: ['ball'], playground: ['ball'] }[th] || ['ball']; }
+  function obstacleKinds() { const th = G.world.theme; return { living: ['block', 'ball'], library: ['block', 'ball'], bakery: ['gum', 'ball'], city: ['ball', 'puff'], clouds: ['puff'], snow: ['snow'], candy: ['gum'], island: ['ball'], playground: ['ball'], galaxy: ['puff'] }[th] || ['ball']; }
   function genTerrain() {
     if (!G.genX) { addGround(0, 1430); G.slots.push({ wx: 1150, idx: G.slotN++ }); G.genX = 1430; }
     while (G.genX < G.dist + W + 1500) {
@@ -380,6 +384,11 @@
     if (tr === 'paws') { if (G.pup.ground) G.parts.push({ t: 'paw', x, y: G.pup.feet - 6 + (G.pawFlip = !G.pawFlip) * 6, vx: 0, vy: 0, life: 1, fixed: 1 }); }
     else if (tr === 'notes') G.parts.push({ t: 'note', x, y: y - 10, vx: -20, vy: -30, life: 1, txt: Math.random() < .5 ? '♪' : '♫', col: pick(['#ff6fa8', '#9b6bff', '#4ab8ff', '#ffb800']) });
     else if (tr === 'stars') G.parts.push({ t: 'star', x, y: y + (Math.random() - .5) * 30, vx: -40, vy: (Math.random() - .5) * 30, life: .8, sz: 7 + Math.random() * 5 });
+    else if (tr === 'bones') G.parts.push({ t: 'note', x, y: y - 6, vx: -16, vy: -20, life: 1, txt: '🦴', col: '#fff' });
+    else if (tr === 'hearts') G.parts.push({ t: 'note', x, y: y - 8, vx: -18, vy: -24, life: 1, txt: '💖', col: '#ff6fa8' });
+    else if (tr === 'bubbles') G.parts.push({ t: 'spark', x, y: y + (Math.random() - .5) * 20, vx: -30, vy: -40, life: .8, col: '#9be7ff', sz: 5 + Math.random() * 4 });
+    else if (tr === 'confetti') G.parts.push({ t: 'conf', x, y, vx: -40, vy: -20, life: .9, col: pick(['#ff6fa8', '#ffd23a', '#4ab8ff', '#5be37a']), vr: 8, sz: 7 });
+    else if (tr === 'firefly') G.parts.push({ t: 'spark', x, y: y + (Math.random() - .5) * 24, vx: -20, vy: (Math.random() - .5) * 20, life: 1, col: Math.random() < .5 ? '#fff38a' : '#b8ff6a', sz: 3 + Math.random() * 3 });
     else G.parts.push({ t: 'spark', x, y: y + (Math.random() - .5) * 26, vx: -60, vy: (Math.random() - .5) * 20, life: .5, col: Math.random() < .5 ? '#fff' : '#fff2a0', sz: 2 + Math.random() * 3 });
   }
   // ---------------- render ----------------
@@ -470,7 +479,7 @@
     else if (r.type === 'sentence') h = `<span class="tgSent">${r.seq.map((w, i) => `<b class="${i < r.step ? 'on' : i === r.step ? 'next' : ''}">${esc(w)}</b>`).join(' ')}</span>`;
     else if (r.type === 'sight') h = `<span class="tgLabel">Find</span><span class="tgWord sight"><b class="next">${esc(r.word)}</b></span><span class="tgDots">${r.seq.map((_, i) => `<i class="${i < r.step ? 'on' : ''}"></i>`).join('')}</span>`;
     else if (r.type === 'number') h = `<span class="tgBig num">${r.n}</span>${G.lv.dots ? `<span class="tgFrame">${Array.from({ length: 10 }, (_, i) => `<i class="${i < r.n ? 'on' : ''}"></i>`).join('')}</span>` : ''}<span class="tgDots">${r.seq.map((_, i) => `<i class="${i < r.step ? 'on' : ''}"></i>`).join('')}</span>`;
-    else if (r.type === 'math') { const solved = r.step >= 1; h = `<span class="tgEq">${r.a} ${r.op === '+' ? '+' : '−'} ${r.b} = <b class="${solved ? 'on' : 'q'}">${solved ? r.ans : '?'}</b></span>` + (G.lv.helper ? `<span class="tgBones">${'<i>🦴</i>'.repeat(r.a)}<em>${r.op === '+' ? '+' : '−'}</em>${(r.op === '+' ? '<i class="b2">🦴</i>' : '<i class="x">🦴</i>').repeat(r.b)}</span>` : ''); }
+    else if (r.type === 'math') { const solved = r.step >= 1; h = r.miss ? `<span class="tgEq">${r.a} + <b class="${solved ? 'on' : 'q'}">${solved ? r.ans : '?'}</b> = ${r.b}</span>` : `<span class="tgEq">${r.a} ${r.op === '+' ? '+' : '−'} ${r.b} = <b class="${solved ? 'on' : 'q'}">${solved ? r.ans : '?'}</b></span>`; if (G.lv.helper && !r.miss) h += `<span class="tgBones">${'<i>🦴</i>'.repeat(r.a)}<em>${r.op === '+' ? '+' : '−'}</em>${(r.op === '+' ? '<i class="b2">🦴</i>' : '<i class="x">🦴</i>').repeat(r.b)}</span>`; else if (G.lv.helper && r.miss) h += `<span class="tgBones">${'<i>🦴</i>'.repeat(Math.min(10, r.a))}<em>+</em>${'<i class="b2">❓</i>'.repeat(Math.min(10, r.ans))}<em>=</em>${'<i>🦴</i>'.repeat(Math.min(10, r.b))}</span>`; }
     el.innerHTML = h; el.dataset.type = r ? r.type : 'done';
     progBar();
   }
