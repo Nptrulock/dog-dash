@@ -69,8 +69,8 @@
     if (r.type === 'word') return [['p', 'spell'], ['w', r.word]];
     if (r.type === 'sentence') return [['p', 'build'], ['s', r.text]];
     if (r.type === 'sight') return [['p', 'find_word'], ['w', r.word]];
-    if (r.type === 'number') return [['p', 'catch_number'], ['n', r.n]];
-    if (r.type === 'math') return r.miss ? [['p', 'missing'], ['n', r.a], ['p', 'plus'], ['n', r.b]] : [['p', 'what_is'], ['n', r.a], ['p', r.op === '+' ? 'plus' : 'minus'], ['n', r.b]];
+    if (r.type === 'number') return [['n', r.n]];
+    if (r.type === 'math') return r.miss ? [['n', r.a], ['p', 'plus_what_makes'], ['n', r.b]] : [['n', r.a], ['p', r.op === '+' ? 'plus' : 'minus'], ['n', r.b]];
     if (r.type === 'shape') return [['p', 'catch_shape'], ['w', r.shape]];
     if (r.type === 'clock') return [['p', 'catch_time'], ['n', r.hour]];
     if (r.type === 'coin') return [['p', 'catch_coin'], ['w', r.coin]];
@@ -199,15 +199,22 @@
     const ty = ys[vals.indexOf(target)]; if (ty === LANE.mid) hint(slot.wx - G.speed * .36); else if (ty === LANE.high) hint(slot.wx - G.speed * .72, 'TAP TAP');
     sayPrompt(r, id);
   }
-  // Speak the prompt as the group appears (about 3.5 s before it arrives). Waits at most ~1.6 s for the previous line; never blocks spawning.
+  // Speak the prompt as the group appears (about 3.5 s before it arrives). Math/number lines start immediately; reading waits at most ~1.6 s for the previous line. Never blocks spawning.
   function sayPrompt(r, id) {
     const first = G.firstPrompt, again = G.missed; G.firstPrompt = false; G.missed = false; const my = G;
     let items;
-    if (first) items = [['p', 'ready']].concat((G.lvIdx === 0 && (G.world.id === 'r1' || G.world.id === 'm1') && !G.opts.tipSeen) ? [['p', 'jump_tip']] : [], promptItems(r));
-    else if (again) items = r.type === 'math' ? promptItems(r) : [['p', 'again']].concat(catchItems(r, r.seq[r.step]));
+    const mathish = r.type === 'math' || r.type === 'number';
+    const tip = first && G.lvIdx === 0 && (G.world.id === 'r1' || G.world.id === 'm1') && !G.opts.tipSeen;
+    if (mathish) {
+      // Lead with the numbers so they finish before the bubble arrives (~3 s). A late "Ready?" / "What is" used to eat that window.
+      items = promptItems(r);
+      if (tip) items = items.concat([['p', 'jump_tip']]);
+    } else if (first) items = [['p', 'ready']].concat(tip ? [['p', 'jump_tip']] : [], promptItems(r));
+    else if (again) items = [['p', 'again']].concat(catchItems(r, r.seq[r.step]));
     else items = r.step === 0 ? promptItems(r) : catchItems(r, r.seq[r.step]);
-    const go = () => { if (G === my && !G.ended && G.grp && G.grp.id === id && !G.grp.resolved) G.voiceP = AU.say(items); };
-    if (first) go(); else Promise.race([G.voiceP, new Promise(res => setTimeout(res, T.fast ? 30 : 1600))]).then(go, go);
+    const go = () => { if (G === my && !G.ended && G.grp && G.grp.id === id && !G.grp.resolved) G.voiceP = AU.say(items, mathish ? { gap: 40 } : undefined); };
+    // Math/number prompts start as soon as the group appears. Waiting on the previous line made "What is" play and then get cancelled before the numbers.
+    if (first || mathish) go(); else Promise.race([G.voiceP, new Promise(res => setTimeout(res, T.fast ? 30 : 1600))]).then(go, go);
   }
   function resolveGroup(e) {
     const g = G.grp; if (!g || g.resolved) return; g.resolved = true;
@@ -319,7 +326,7 @@
       if (e.k === 'flag' && !e.passed && sx < px) { e.passed = true; AU.sfx('checkpoint'); pop('Checkpoint!', px + 60, TOP + 90, '#5be37a'); }
       if (e.k === 'star' && Math.hypot(sx - hx, e.y - hy) < e.r + hr) { e.gone = true; G.stars++; AU.sfx('star'); sparkle(sx, e.y, '#ffd23a', 6); hudStars(); }
       if (e.k === 'pow' && !e.gone && Math.hypot(sx - hx, e.y - hy) < e.r + hr) { e.gone = true; G.power = e.kind; G.powerT = 6; AU.sfx('unlock'); pop(e.kind === 'shield' ? 'Shield!' : 'Magnet!', px + 40, hy - 80, '#7b3fe4'); AU.say([['p', 'power_bone']]); }
-      if (e.k === 'red' && Math.hypot(sx - hx, e.y - hy) < e.r + hr + 4) { e.gone = true; G.red++; AU.sfx('unlock'); AU.sfx('star', .08); sparkle(sx, e.y, '#ff3355', 20); confetti(18); pop('Red star!', px + 40, hy - 90, '#ff3355'); AU.say([['p', 'red_star']]); hudRed(); }
+      if (e.k === 'red' && Math.hypot(sx - hx, e.y - hy) < e.r + hr + 4) { e.gone = true; G.red++; AU.sfx('unlock'); AU.sfx('star', .08); sparkle(sx, e.y, '#ff3355', 20); confetti(18); pop('Red star!', px + 40, hy - 90, '#ff3355'); hudRed(); }
       if (e.k === 'obs' && !e.kick && P.hurt <= 0 && Math.hypot(sx - hx, e.y - hy) < e.r + hr - 10) {
         if (e.bonk) bonk(); else { P.vy = -700; P.ground = false; P.jumps = 1; e.kick = true; e.vy = -500; P.hurt = .4; AU.sfx('boing'); pop('Boing!', px, hy - 70, '#4ab8ff'); }
       }
