@@ -36,6 +36,7 @@
       </div>
       <div class="tbRight">
         <div class="starCount">⭐ <b id="mapStars">0</b></div>
+        <button id="albumBtn" class="pillBtn">🧸 <span>Squishies</span></button>
         <button id="shopBtn" class="pillBtn shop">🐶 <span>Pup Shop</span></button>
         <button id="musicBtn" class="iconBtn" aria-label="Music on/off">🎵</button>
         <button id="setBtn" class="iconBtn" aria-label="Settings">⚙️</button>
@@ -48,6 +49,19 @@
       <button id="wNext" class="navBtn" aria-label="Next world">▶</button>
     </div>
     <div id="wLocked" class="wLocked hidden">🔒 Finish the world before to open the portal!</div>
+  </section>
+
+  <section id="album" class="screen">
+    <div class="shopWrap">
+      <div class="shopRight" style="flex:1">
+        <div class="shopTop">
+          <h2 style="margin:0;font-size:32px">Squishy Collection</h2>
+          <div class="starCount" id="albumCount">0 / 0</div>
+        </div>
+        <div id="albumGrid" class="shopGrid"></div>
+      </div>
+    </div>
+    <button id="albumBack" class="backBtn">◀ Map</button>
   </section>
 
   <section id="shop" class="screen">

@@ -3,7 +3,7 @@
   const D = window.DD_DATA, A = window.DDArt, AU = window.DDAudio, GM = window.DDGame;
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const KEY = 'dogdash.save.v2', KEY_V1 = 'dogdash.save.v1', SAVE_V = 2;
-  const ALL = D.READING.concat(D.MATH, D.BONUS, D.ENDLESS || []);
+  const ALL = D.READING.concat(D.MATH, D.BONUS, D.ENDLESS || [], D.FREEPLAY || []);
   const byId = id => ALL.find(w => w.id === id);
   const OLD_MAIN = { reading: ['r1', 'r2', 'r3', 'r4', 'r5'], math: ['m1', 'm2', 'm3', 'm4'] };
   const OLD_BONUS = { reading: 'b1', math: 'b2' };
@@ -57,7 +57,8 @@
   function worldsFor(side) {
     const main = side === 'reading' ? D.READING : D.MATH;
     const endless = (D.ENDLESS || []).filter(w => w.side === side);
-    return main.concat(endless, D.BONUS.filter(b => b.side === side && S.owned.areas.includes(b.id)));
+    const free = (D.FREEPLAY || []).filter(w => w.side === side);
+    return main.concat(endless, free, D.BONUS.filter(b => b.side === side && S.owned.areas.includes(b.id)));
   }
   function syncWorldIndex(side) {
     const ws = worldsFor(side), id = (S.worldId && S.worldId[side]) || '';
@@ -71,12 +72,27 @@
     S.world[side] = idx; S.worldId = S.worldId || {}; S.worldId[side] = ws[idx].id;
   }
   // v2: every world's first level is open from the start; finishing a level opens the next one in that world.
-  function worldUnlocked(side, idx) { const w = worldsFor(side)[idx]; return !!w && (S.unlockAll || !w.bonus || S.owned.areas.includes(w.id)); }
+  function worldUnlocked(side, idx) { const w = worldsFor(side)[idx]; return !!w && (S.unlockAll || w.freeplay || !w.bonus || S.owned.areas.includes(w.id)); }
   function levelUnlocked(w, i) { return S.unlockAll || i === 0 || !!(S.done[w.id] && S.done[w.id][i - 1]); }
   function curChar() { const [k, id] = S.eq.char.split(':'); if (k === 'sq') { const q = D.SQUISHIES.find(s => s.id === id); return Object.assign({ kind: 'sq' }, q); } return D.PUPS.find(p => p.id === id) || D.PUPS[0]; }
   function charName() { return curChar().name; }
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.tm); toast.tm = setTimeout(() => t.classList.remove('show'), 2200); }
-  function show(id) { $$('.screen').forEach(s => s.classList.toggle('show', s.id === id)); cur = id; if (id === 'map') { renderMap(); AU.playMusic(D.SONGS_FOR.map); } if (id === 'shop') { renderShop(); AU.playMusic(D.SONGS_FOR.shop); } checkRotate(); }
+  function show(id) { $$('.screen').forEach(s => s.classList.toggle('show', s.id === id)); cur = id; if (id === 'map') { renderMap(); AU.playMusic(D.SONGS_FOR.map); } if (id === 'shop') { renderShop(); AU.playMusic(D.SONGS_FOR.shop); } if (id === 'album') { renderAlbum(); AU.playMusic(D.SONGS_FOR.shop); } checkRotate(); }
+  let albumRaf = 0;
+  function renderAlbum() {
+    const grid = $('#albumGrid'); if (!grid) return; grid.innerHTML = '';
+    const ownedN = D.SQUISHIES.filter(q => S.owned.squish.includes(q.id)).length;
+    $('#albumCount').textContent = ownedN + ' / ' + D.SQUISHIES.length;
+    D.SQUISHIES.forEach(q => {
+      const owned = S.owned.squish.includes(q.id), el = document.createElement('div');
+      el.className = 'item' + (owned ? '' : ' lockedSq'); el.dataset.id = q.id;
+      const how = q.earn ? (q.earn.world ? 'Finish ' + ((byId(q.earn.world) || {}).name || q.earn.world) : q.earn.freeplay ? 'Play free play' : 'Boss stars') : (q.price ? 'Shop ⭐ ' + q.price : 'Starter friend');
+      el.innerHTML = `<canvas width="240" height="200"></canvas><div class="nm">${owned ? q.name : '???'}<br><small>${owned ? how : 'Keep playing!'}</small></div>`;
+      const cv = el.querySelector('canvas'), c = cv.getContext('2d'); c.scale(2, 2); c.translate(60, 52); c.scale(.62, .62); try { A.drawSquishy(c, q.id, 0.4, { state: 'idle' }); } catch (e) {}
+      el.onclick = () => { if (owned) { AU.sfx(q.sound); AU.say([['p', 'sq_' + q.id]]); } else { AU.sfx('tap'); toast(how); } };
+      grid.appendChild(el);
+    });
+  }
   // ---------------- force landscape ----------------
   let rotPaused = false, rotSaid = 0;
   function isPortrait() { try { return window.matchMedia('(orientation: portrait)').matches; } catch (e) { return innerHeight > innerWidth; } }
@@ -156,7 +172,7 @@
     $$('.tab').forEach(b => b.classList.toggle('on', b.dataset.side === S.side));
     $('#mapStars').textContent = S.stars;
     $('#wName').textContent = w.name;
-    const kind = w.bonus ? 'Bonus World' : w.endless ? 'Star Circuit' : 'World ' + (idx + 1);
+    const kind = w.bonus ? 'Bonus World' : w.freeplay ? 'Free Play' : w.endless ? 'Star Circuit' : 'World ' + (idx + 1);
     $('#wSub').textContent = kind + ' · ' + w.title.replace('Bonus: ', '');
     const doneN = (S.done[w.id] || []).filter(Boolean).length, total = w.levels.length, m = S.mastery[w.id] || 0;
     const bd = $('#wBadge'); bd.textContent = (doneN >= total && m >= 10 ? '🏅 Mastered!' : '🏅 ' + doneN + '/' + total); bd.classList.toggle('gold', doneN >= total); bd.title = 'Levels finished in this world. Replay for stars and mastery!';
@@ -253,6 +269,8 @@
     const notes = [];
     if (res.perfect && S.mastery[w.id] === 10) notes.push('🏅 Mastery badge for ' + w.name + '!');
     if (nextNew) notes.push('🔓 Level ' + (i + 2) + ' is open!');
+    const gift = grantSquishies(w, i, red);
+    if (gift) notes.push('🧸 ' + gift.name + ' joined your collection!');
     const ds = $('#doneStars'); ds.innerHTML = [0, 1, 2].map(k => `<i class="${k < red ? 'on' : 'e'}" style="animation-delay:${.2 + k * .25}s"></i>`).join(''); ds.dataset.red = red;
     $('#doneEarn').textContent = '+' + total + ' ⭐  (' + res.stars + ' caught + ' + bonus + ' bonus)';
     $('#doneNote').textContent = notes.join(' ');
@@ -276,6 +294,17 @@
     c.save(); c.translate(g.w * .3, g.h * .6 + (1 - u) * 80 - Math.abs(Math.sin(t * 6)) * 8); c.scale(.62, .62); A.drawChar(c, curChar(), t, { state: 'woof', hat: S.eq.hat }); c.restore();
     c.save(); c.translate(g.w * .72, g.h * .62 + (1 - u) * 100 - Math.abs(Math.sin(t * 6 + 1)) * 10); c.scale(.62, .62); c.rotate(Math.sin(t * 8) * .1); A.drawSquishy(c, doneCameo.id, t, { state: 'woof' }); c.restore();
     doneRaf = requestAnimationFrame(doneLoop);
+  }
+  function grantSquishies(w, i, red) {
+    let got = null;
+    D.SQUISHIES.forEach(q => {
+      if (!q.earn || S.owned.squish.includes(q.id)) return;
+      const e = q.earn, worldDone = S.done[w.id] && w.levels.every((_, k) => S.done[w.id][k]);
+      const ok = (e.world && e.world === w.id && worldDone) || (e.freeplay && e.freeplay === w.id && S.plays[w.id][i] >= 1) || (e.boss && e.boss === w.id && i === w.levels.length - 1 && red === 3);
+      if (ok) { S.owned.squish.push(q.id); got = q; }
+    });
+    if (got) { save(); AU.sfx('unlock'); AU.say([['p', 'squish_gift'], ['p', 'sq_' + got.id]]); }
+    return got;
   }
   function leaveGame() { GM.stop(); AU.stopVoice(); $('#pauseMenu').classList.add('hidden'); $('#doneMenu').classList.add('hidden'); show('map'); }
   // ---------------- shop ----------------
@@ -372,6 +401,8 @@
     $('#wNext').onclick = () => { const i = syncWorldIndex(S.side); if (i < worldsFor(S.side).length - 1) { setWorld(S.side, i + 1); save(); AU.sfx('tap'); AU.say([['p', 'world_' + curWorld().id]]); renderMap(); } };
     $('#shopBtn').onclick = () => { AU.sfx('tap'); AU.say([['p', 'shop']]); show('shop'); };
     $('#shopBack').onclick = () => { AU.sfx('tap'); show('map'); };
+    $('#albumBtn').onclick = () => { AU.sfx('tap'); show('album'); };
+    $('#albumBack').onclick = () => { AU.sfx('tap'); show('map'); };
     $$('.stab').forEach(b => b.onclick = () => { shopTab = b.dataset.tab; AU.sfx('tap'); renderShop(); });
     $('#musicBtn').onclick = () => { S.set.music = S.set.music ? 0 : 1; save(); applySound(); };
     $('#setBtn').onclick = openSettings;
@@ -396,5 +427,5 @@
   load(); bind(); applySound(); checkRotate();
   startRaf = requestAnimationFrame(startLoop);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-  window.__dd = { S: () => S, save, load, show, renderMap, renderShop, playLevel, worldsFor, byId, GM, setTab: t => { shopTab = t; renderShop(); }, fresh: () => { S = fresh(); save(); }, migrate, validResume, worldUnlocked, levelUnlocked, worldFinished, cameoIds, checkRotate, KEY, setWorld, syncWorldIndex };
+  window.__dd = { S: () => S, save, load, show, renderMap, renderShop, renderAlbum, playLevel, worldsFor, byId, GM, setTab: t => { shopTab = t; renderShop(); }, fresh: () => { S = fresh(); save(); }, migrate, validResume, worldUnlocked, levelUnlocked, worldFinished, cameoIds, checkRotate, KEY, setWorld, syncWorldIndex, grantSquishies };
 })();

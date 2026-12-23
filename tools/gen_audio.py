@@ -13,10 +13,15 @@ words = {}
 def addw(t): words.setdefault(key(t), t.lower())
 for g in D['CVC']: [addw(w) for w in g]
 for g in D['BIG']: [addw(w) for w in g]
-for keyn in ('MAGICE', 'DIGRAPH', 'COMPOUND', 'TWOSYL', 'LONGV'):
-    for w in D.get(keyn, []): addw(w)
+for keyn in ('MAGICE', 'DIGRAPH', 'COMPOUND', 'TWOSYL', 'LONGV', 'BLEND', 'FAMILY', 'RHYME', 'SHAPES'):
+    for w in D.get(keyn, []):
+        if isinstance(w, list):
+            for x in w: addw(x)
+        else: addw(w)
+for coin in ('penny', 'nickel', 'dime', 'quarter', 'circle', 'square', 'triangle', 'rectangle', 'star', 'heart', 'oval', 'diamond'):
+    addw(coin)
 sents = {}
-for w in D['READING'] + D['BONUS'] + D.get('ENDLESS', []):
+for w in D['READING'] + D['BONUS'] + D.get('ENDLESS', []) + D.get('FREEPLAY', []) + D.get('MATH', []):
     for lv in w['levels']:
         if w['mode'] == 'word':
             for t in lv['items']: addw(t)
@@ -25,6 +30,11 @@ for w in D['READING'] + D['BONUS'] + D.get('ENDLESS', []):
                 sents[key(s)] = s.lower().capitalize() + '.'
                 for t in s.split(): addw(t)
             for t in lv.get('sight', []): addw(t)
+        if w['mode'] in ('story', 'place', 'compare', 'coin'):
+            for it in lv['items']:
+                s = it['prompt'] if isinstance(it, dict) else str(it)
+                sents[key(s)] = s if s.endswith('?') or s.endswith('.') else s
+                for t in s.replace('?', ' ').replace('.', ' ').replace(',', ' ').split(): addw(t)
 for t in D['SIGHT'] + D.get('SIGHT2', []): addw(t)
 SAY = {'i': 'I', 'a': 'a', 'wesley': 'Wesley', 'smore': "s'more", 'toastee': 'Toastee', 'read': 'read', 'live': 'live', 'lives': 'lives', 'dad': 'Dad', 'mom': 'Mom', 'doughnut': 'Doughnut', 'creeper': 'Creeper'}
 for k, v in SAY.items():
