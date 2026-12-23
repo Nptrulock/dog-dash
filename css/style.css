@@ -61,7 +61,10 @@ canvas { display: block; }
 .portalHit { position: absolute; width: 110px; height: 120px; margin: -60px 0 0 -55px; border-radius: 50%; background: transparent; pointer-events: auto; }
 .cameoHit { position: absolute; width: 80px; height: 90px; margin: -60px 0 0 -40px; background: transparent; pointer-events: auto; }
 /* shop */
-#shop { background: radial-gradient(circle at 30% 30%, #ffe9f6, #f3d9ff 60%, #d9c4ff); }
+#shop, #album { background: radial-gradient(circle at 30% 30%, #ffe9f6, #f3d9ff 60%, #d9c4ff); }
+#album .item.lockedSq { opacity: .55; filter: grayscale(.4); }
+#album .backBtn { left: 16px; top: 16px; }
+#album .shopTop { padding-left: 120px; padding-top: 8px; }
 .shopWrap { position: absolute; inset: calc(10px + var(--sat)) 10px calc(10px + var(--sab)) 10px; display: flex; gap: 12px; }
 .shopLeft { flex: 0 0 36%; background: linear-gradient(#ffd9a8, #ffb98a); border: 5px solid var(--ol); border-radius: 28px; box-shadow: 0 7px 0 var(--ol); display: flex; flex-direction: column; align-items: center; padding: 8px; position: relative; overflow: hidden; }
 .shopLeft h2 { margin: 2px 0 0; font-size: 28px; text-align: center; color: #fff; -webkit-text-stroke: 5px var(--ol); paint-order: stroke fill; line-height: 1.1; }

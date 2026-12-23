@@ -36,6 +36,9 @@
       if (op === '+?') return { type: 'math', op: '+', a, b, miss: 1, ans: b - a, seq: [b - a] };
       return { type: 'math', op, a, b, ans: op === '+' ? a + b : a - b, seq: [op === '+' ? a + b : a - b] };
     });
+    if (m === 'shape') return fill(lv.items, n).map(s => ({ type: 'shape', shape: s, seq: [s] }));
+    if (m === 'clock') return fill(lv.items, n).map(h => ({ type: 'clock', hour: h, seq: [h] }));
+    if (m === 'story' || m === 'place' || m === 'coin' || m === 'compare') return fill(lv.items, n).map(it => ({ type: m, prompt: it.prompt, ans: it.ans, other: it.other, coin: it.coin, seq: [it.ans] }));
     return [];
   }
   function choicesFor(world, lvIdx, lv) { if (lv.choices) return lv.choices; if ((world.id === 'r1' || world.id === 'm1') && lvIdx < 2) return 2; return 3; }
@@ -47,14 +50,16 @@
     else if (r.type === 'word') { pool = shuffle([].concat(...lv.items.map(w => w.split('')))).concat(shuffle(D.LETTERS)); }
     else if (r.type === 'sentence') { pool = shuffle(r.seq.slice(r.step + 1)).concat(shuffle(D.SIGHT.map(s => s.toUpperCase()))); }
     else if (r.type === 'sight') { pool = shuffle(lv.sight || D.SIGHT).concat(shuffle(D.SIGHT)); }
-    else if (r.type === 'number' || r.type === 'math') { const lo = r.type === 'number' ? Math.min(...lv.items) : 0, hi = r.type === 'number' ? Math.max(...lv.items) : 20; for (let d = 1; d < 6; d++) { pool.push(target + d, target - d); } pool = shuffle(pool.slice(0, 6)).concat(pool.slice(6)).filter(v => v >= lo && v <= hi); for (let v = lo; v <= hi; v++) pool.push(v); }
+    else if (r.type === 'shape') { pool = shuffle(D.SHAPES || []); }
+    else if (r.type === 'clock') { pool = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]); }
+    else if (r.type === 'number' || r.type === 'math' || r.type === 'story' || r.type === 'place' || r.type === 'coin' || r.type === 'compare') { const lo = r.type === 'number' ? Math.min(...lv.items) : 0, hi = r.type === 'coin' ? 25 : r.type === 'place' ? 40 : r.type === 'number' ? Math.max(...lv.items) : 20; for (let d = 1; d < 6; d++) { pool.push(target + d, target - d); } if (r.type === 'compare' && r.other != null) pool.unshift(r.other); if (r.type === 'coin') pool = pool.concat([1, 5, 10, 25]); pool = shuffle(pool.slice(0, 8)).concat(pool.slice(8)).filter(v => v >= lo && v <= hi); for (let v = lo; v <= hi; v++) pool.push(v); }
     pool.forEach(add);
     return [...out];
   }
   function stepLabel(r, v) {
     if (r.type === 'letter') return G.lv.lower ? v : v.toUpperCase();
     if (r.type === 'word') return v.toUpperCase();
-    if (r.type === 'sight') return v;
+    if (r.type === 'sight' || r.type === 'shape') return v;
     return String(v);
   }
   // ---------------- audio cues ----------------
@@ -66,13 +71,20 @@
     if (r.type === 'sight') return [['p', 'find_word'], ['w', r.word]];
     if (r.type === 'number') return [['p', 'catch_number'], ['n', r.n]];
     if (r.type === 'math') return r.miss ? [['p', 'missing'], ['n', r.a], ['p', 'plus'], ['n', r.b]] : [['p', 'what_is'], ['n', r.a], ['p', r.op === '+' ? 'plus' : 'minus'], ['n', r.b]];
+    if (r.type === 'shape') return [['p', 'catch_shape'], ['w', r.shape]];
+    if (r.type === 'clock') return [['p', 'catch_time'], ['n', r.hour]];
+    if (r.type === 'coin') return [['p', 'catch_coin'], ['w', r.coin]];
+    if (r.type === 'story') return [['p', 'word_problem'], ['s', r.prompt]];
+    if (r.type === 'place') return [['p', 'place_value'], ['s', r.prompt]];
+    if (r.type === 'compare') return [['p', 'compare'], ['s', r.prompt]];
     return [];
   }
   function catchItems(r, v) {
     if (r.type === 'letter') return letterAudio(v);
     if (r.type === 'word') return G.world.id === 'r2' ? [['ls', v]] : [['ln', v]];
     if (r.type === 'sentence' || r.type === 'sight') return [['w', v]];
-    if (r.type === 'number' || r.type === 'math') return [['n', v]];
+    if (r.type === 'number' || r.type === 'math' || r.type === 'clock' || r.type === 'coin' || r.type === 'story' || r.type === 'place' || r.type === 'compare') return [['n', v]];
+    if (r.type === 'shape') return [['w', v]];
     return [];
   }
   function doneItems(r) {
@@ -83,6 +95,8 @@
     if (r.type === 'sight') return [['w', r.word], pr];
     if (r.type === 'number') return [['n', r.n], pr];
     if (r.type === 'math') return r.miss ? [['n', r.a], ['p', 'plus'], ['n', r.ans], ['p', 'equals'], ['n', r.b], pr] : [['n', r.a], ['p', r.op === '+' ? 'plus' : 'minus'], ['n', r.b], ['p', 'equals'], ['n', r.ans], pr];
+    if (r.type === 'shape') return [['w', r.shape], pr];
+    if (r.type === 'clock' || r.type === 'coin' || r.type === 'story' || r.type === 'place' || r.type === 'compare') return [['n', r.ans != null ? r.ans : r.hour], pr];
     return [pr];
   }
   function preloadLevel() { const it = []; G.rounds.forEach(r => { it.push(...promptItems(r), ...doneItems(r)); r.seq.forEach(v => it.push(...catchItems(r, v))); }); ['oops_0', 'oops_1', 'oops_2', 'bonk', 'level_done'].forEach(p => it.push(['p', p])); for (let i = 0; i < 6; i++) it.push(['p', 'praise_' + i]); AU.preload(it); }
@@ -98,7 +112,7 @@
       pup: { feet: GROUND, vy: 0, ground: true, jumps: 0, held: false, dropT: 0, woof: 0, hurt: 0, shake: 0, hist: [], plat: null },
       stars: 0, red: red0, redSpawned: red0, mistakes: 0, combo: 0, ended: false, char: o.char, hat: o.hat, trail: o.trail,
       checkpoint: from, choices: choicesFor(world, lvIdx, lv),
-      speed: BASEV * (world.speed || 1) * (o.speed || 1) * (1 + lvIdx * .02), cameo: null, cameoPool: o.cameoPool, trailT: 0, bonks: 0, respawns: 0,
+      speed: BASEV * (world.speed || 1) * (o.speed || 1) * (1 + lvIdx * .02) * (world.bossLast && lvIdx === world.levels.length - 1 ? 1.06 : 1), boss: !!(world.bossLast && lvIdx === world.levels.length - 1), freeplay: !!world.freeplay, power: null, powerT: 0, cameo: null, cameoPool: o.cameoPool, trailT: 0, bonks: 0, respawns: 0,
       pieces: [], plats: [], gaps: [], spikes: [], slots: [], genX: 0, featN: 0, slotN: 0, grp: null, grpId: 0, groupsDone: 0, missed: false,
       firstPrompt: true, voiceP: Promise.resolve(), finishAt: 0, finishWx: 0, finishT0: 0, crossedAt: 0, spawnLog: [], hints: [], tut: lvIdx === 0, slowT: 0, bumps: 0,
       gTotal: totalGroups(rounds, 0), gBase: totalGroups(rounds, 0) - totalGroups(rounds, from) };
@@ -125,7 +139,7 @@
   // stairs, and a longer set piece (a spike pit crossed on a thin floating platform). No lives: hits just bump.
   function feature(x, idx) {
     const redHere = G.redAt.includes(idx) ? G.redKinds[G.redAt.indexOf(idx)] : null;
-    const obsOK = G.world.obstacles && !T.auto;
+    const obsOK = (G.world.obstacles || G.boss) && !T.auto && !G.freeplay;
     let type;
     if (redHere === 'plat') type = 'platforms'; else if (redHere === 'gap') type = 'gapJump'; else if (redHere === 'high') type = 'stairs';
     else { const pool = ['spikes', 'ledge', 'spikes', 'gapJump', 'platforms', 'spikes', 'ledge', 'stairs']; if (obsOK) pool.push('obstacle'); if (G.poolOff == null) G.poolOff = rnd(pool.length); type = pool[(idx + G.poolOff) % pool.length]; if (type === G.lastType) type = pool[(idx + G.poolOff + 1) % pool.length];
@@ -139,6 +153,7 @@
     else if (type === 'stairs') { L = 760; addGround(x, x + L); G.plats.push({ x0: x + 100, x1: x + 260, y: GROUND - 120 }, { x0: x + 300, x1: x + 460, y: GROUND - 205 }, { x0: x + 500, x1: x + 680, y: GROUND - 290 }); hint(x + 40); addStarArc(x + 140, x + 220, GROUND - 150, 0, 2); addStarArc(x + 340, x + 420, GROUND - 235, 0, 2); if (redHere) addRed(x + 590, GROUND - 338); else addStarArc(x + 550, x + 630, GROUND - 320, 0, 2); }
     else { L = 520; addGround(x, x + L); const lvl = G.world.obstacles || 0, bee = lvl >= 2 && Math.random() < .45;
       G.ents.push(bee ? { k: 'obs', kind: 'bee', wx: x + 320, y: GROUND - 175, base: GROUND - 175, r: 24, bonk: true } : { k: 'obs', kind: pick(obstacleKinds()), wx: x + 360, y: GROUND - 26, r: 26, roll: 1 }); addStarArc(x + 260, x + 400, GROUND - 110, 60, 4); }
+    if (!G.freeplay && idx > 1 && idx % 5 === 0) G.ents.push({ k: 'pow', kind: idx % 10 === 0 ? 'shield' : 'magnet', wx: x + L * .55, y: GROUND - 150, r: 22 });
     G.featTypes = (G.featTypes || []).concat(type);
     return L;
   }
@@ -174,7 +189,7 @@
   function spawnGroup(slot) {
     const r = cur(); if (!r) return;
     const target = r.seq[r.step], n = Math.min(3, G.choices), ds = distractors(r, target, n - 1), vals = shuffle([target].concat(ds)), ys = lanesFor(vals.length), id = ++G.grpId;
-    const isWord = r.type === 'sentence' || r.type === 'sight';
+    const isWord = r.type === 'sentence' || r.type === 'sight' || r.type === 'shape';
     slot.used = true; G.grp = { id, wx: slot.wx, resolved: false, step: r.step, round: G.round };
     vals.forEach((v, i) => {
       const label = stepLabel(r, v), w = isWord ? Math.max(84, label.length * 25 + 40) : 0;
@@ -228,7 +243,7 @@
     if (P.hurt <= 0) for (const sp of G.spikes) if (wx + 16 > sp.x0 && wx - 16 < sp.x1 && P.feet > GROUND - 22) { P.vy = -680; P.ground = false; P.jumps = 1; bump(); break; }
   }
   // no lives: a spike or a wall just bumps the pup up and slows him for a blink, then he keeps running
-  function bump() { const P = G.pup; G.bumps++; G.slowT = .35; P.hurt = .8; G.combo = 0; AU.sfx('boing'); pop('Boing!', PUPX(), P.feet - 120, '#4ab8ff'); sparkle(PUPX(), P.feet - 30, '#fff', 8);
+  function bump() { if (G.power === 'shield') { G.power = null; G.powerT = 0; pop('Shield!', PUPX(), G.pup.feet - 120, '#7b3fe4'); return; } const P = G.pup; G.bumps++; G.slowT = .35; P.hurt = .8; G.combo = 0; AU.sfx('boing'); pop('Boing!', PUPX(), P.feet - 120, '#4ab8ff'); sparkle(PUPX(), P.feet - 30, '#fff', 8);
   }
   // Autopilot (tests/demo only): tries "run", "jump", "jump+hold", "double jump" with a tiny physics preview and
   // picks the first plan that reaches the target without touching a hazard.
@@ -285,7 +300,7 @@
   }
   // ---------------- update ----------------
   function update(dt) {
-    G.t += dt; G.slowT = Math.max(0, G.slowT - dt); const v = G.speed * (G.slowT > 0 ? .45 : 1), P = G.pup, px = PUPX(); G.v = v;
+    G.t += dt; G.slowT = Math.max(0, G.slowT - dt); G.powerT = Math.max(0, (G.powerT || 0) - dt); if (G.powerT <= 0) G.power = null; const v = G.speed * (G.slowT > 0 ? .45 : 1), P = G.pup, px = PUPX(); G.v = v;
     if (keys.up && !P.keyHeld) { jump(); P.keyHeld = true; } if (!keys.up && P.keyHeld) { P.keyHeld = false; release(); }
     if (T.auto) autopilot();
     G.dist += v * dt; genTerrain(); physics(dt);
@@ -303,6 +318,7 @@
       const sx = e.wx - G.dist;
       if (e.k === 'flag' && !e.passed && sx < px) { e.passed = true; AU.sfx('checkpoint'); pop('Checkpoint!', px + 60, TOP + 90, '#5be37a'); }
       if (e.k === 'star' && Math.hypot(sx - hx, e.y - hy) < e.r + hr) { e.gone = true; G.stars++; AU.sfx('star'); sparkle(sx, e.y, '#ffd23a', 6); hudStars(); }
+      if (e.k === 'pow' && !e.gone && Math.hypot(sx - hx, e.y - hy) < e.r + hr) { e.gone = true; G.power = e.kind; G.powerT = 6; AU.sfx('unlock'); pop(e.kind === 'shield' ? 'Shield!' : 'Magnet!', px + 40, hy - 80, '#7b3fe4'); AU.say([['p', 'power_bone']]); }
       if (e.k === 'red' && Math.hypot(sx - hx, e.y - hy) < e.r + hr + 4) { e.gone = true; G.red++; AU.sfx('unlock'); AU.sfx('star', .08); sparkle(sx, e.y, '#ff3355', 20); confetti(18); pop('Red star!', px + 40, hy - 90, '#ff3355'); AU.say([['p', 'red_star']]); hudRed(); }
       if (e.k === 'obs' && !e.kick && P.hurt <= 0 && Math.hypot(sx - hx, e.y - hy) < e.r + hr - 10) {
         if (e.bonk) bonk(); else { P.vy = -700; P.ground = false; P.jumps = 1; e.kick = true; e.vy = -500; P.hurt = .4; AU.sfx('boing'); pop('Boing!', px, hy - 70, '#4ab8ff'); }
@@ -312,7 +328,9 @@
     // ground height = low lane, one jump = middle, double jump = top. Otherwise the same target comes round again.
     if (G.grp && !G.grp.resolved && G.grp.wx < pwx - 8) {
       const bs = G.ents.filter(e => e.k === 'bub' && e.grp === G.grp.id && !e.gone).sort((a, b) => Math.abs(a.y - hy) - Math.abs(b.y - hy));
-      resolveGroup(bs[0] && Math.abs(bs[0].y - hy) < 130 ? bs[0] : null);
+      let hit = bs[0] && Math.abs(bs[0].y - hy) < 130 ? bs[0] : null;
+      if (!hit && G.power === 'magnet') hit = bs.find(b => b.ok) || null;
+      resolveGroup(hit);
     }
     G.ents = G.ents.filter(e => e.wx - G.dist > -300 && !(e.gone && e.fade > .5));
     for (const p of G.parts) { p.x += (p.vx - (p.fixed ? v : 0)) * dt; p.y += p.vy * dt; p.vy += (p.g || 0) * dt; p.life -= dt; p.rot = (p.rot || 0) + (p.vr || 0) * dt; }
@@ -450,6 +468,7 @@
       if (e.k === 'bub') A.drawBubble(c, sx, e.y + Math.sin(G.t * 3 + e.ph) * 4, e.r, e.label, e.col, G.t, { w: e.w, dots: e.dots, scale: e.gone ? 1 + (e.fade || 0) : 1 });
       if (e.k === 'obs') A.drawObstacle(c, { x: sx, y: e.y, r: e.r, kind: e.kind }, G.t);
       if (e.k === 'treat') { c.font = '34px system-ui'; c.textAlign = 'center'; c.fillText(e.kind, sx, e.y + Math.sin(G.t * 5 + sx * .05) * 3); }
+      if (e.k === 'pow') { c.font = '32px system-ui'; c.textAlign = 'center'; c.fillText(e.kind === 'shield' ? '🛡️' : '🧲', sx, e.y); }
       c.globalAlpha = 1;
     }
     // pup (feet at P.feet)
@@ -480,6 +499,12 @@
     else if (r.type === 'sight') h = `<span class="tgLabel">Find</span><span class="tgWord sight"><b class="next">${esc(r.word)}</b></span><span class="tgDots">${r.seq.map((_, i) => `<i class="${i < r.step ? 'on' : ''}"></i>`).join('')}</span>`;
     else if (r.type === 'number') h = `<span class="tgBig num">${r.n}</span>${G.lv.dots ? `<span class="tgFrame">${Array.from({ length: 10 }, (_, i) => `<i class="${i < r.n ? 'on' : ''}"></i>`).join('')}</span>` : ''}<span class="tgDots">${r.seq.map((_, i) => `<i class="${i < r.step ? 'on' : ''}"></i>`).join('')}</span>`;
     else if (r.type === 'math') { const solved = r.step >= 1; h = r.miss ? `<span class="tgEq">${r.a} + <b class="${solved ? 'on' : 'q'}">${solved ? r.ans : '?'}</b> = ${r.b}</span>` : `<span class="tgEq">${r.a} ${r.op === '+' ? '+' : '−'} ${r.b} = <b class="${solved ? 'on' : 'q'}">${solved ? r.ans : '?'}</b></span>`; if (G.lv.helper && !r.miss) h += `<span class="tgBones">${'<i>🦴</i>'.repeat(r.a)}<em>${r.op === '+' ? '+' : '−'}</em>${(r.op === '+' ? '<i class="b2">🦴</i>' : '<i class="x">🦴</i>').repeat(r.b)}</span>`; else if (G.lv.helper && r.miss) h += `<span class="tgBones">${'<i>🦴</i>'.repeat(Math.min(10, r.a))}<em>+</em>${'<i class="b2">❓</i>'.repeat(Math.min(10, r.ans))}<em>=</em>${'<i>🦴</i>'.repeat(Math.min(10, r.b))}</span>`; }
+    else if (r.type === 'shape') h = `<span class="tgLabel">Shape</span><span class="tgWord sight"><b class="next">${esc(r.shape)}</b></span>`;
+    else if (r.type === 'clock') h = `<span class="tgLabel">Hour</span><span class="tgBig num">${r.hour}</span><span class="tgLabel">:00</span>`;
+    else if (r.type === 'coin') h = `<span class="tgLabel">${esc(r.coin)}</span><span class="tgBig num">?</span>`;
+    else if (r.type === 'story' || r.type === 'place' || r.type === 'compare') h = `<span class="tgSent"><b class="next">${esc(r.prompt)}</b></span>`;
+    if (G.boss) h = '<span class="tgLabel">👑 Boss</span>' + h;
+    if (G.freeplay) h = '<span class="tgLabel">🧺 Free play</span>' + h;
     el.innerHTML = h; el.dataset.type = r ? r.type : 'done';
     progBar();
   }

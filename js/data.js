@@ -108,6 +108,71 @@
     { id: 'r12', name: 'Storybook Summit', mode: 'mix', theme: 'castle', title: 'Story Sentence Mix', obstacles: 2, speed: 1.12,
       levels: range(0, 9).map(i => ({ items: SENT5.slice((i * 3) % 27, (i * 3) % 27 + 3), sight: SIGHT.concat(SIGHT2).slice((i * 4) % 40, (i * 4) % 40 + 4), rounds: 5 })) }
   ];
+  const BLEND = [
+    ['flag', 'clap', 'glad', 'slip', 'plan', 'club'],
+    ['frog', 'crab', 'drum', 'tree', 'brick', 'grass'],
+    ['star', 'swim', 'spot', 'snail', 'snow', 'stop'],
+    ['flag', 'frog', 'star', 'clap', 'crab', 'swim'],
+    ['glad', 'drum', 'spot', 'slip', 'tree', 'snail'],
+    ['plan', 'brick', 'snow', 'club', 'grass', 'stop'],
+    ['black', 'block', 'blue', 'clock', 'cloud', 'clown'],
+    ['flag', 'frog', 'star', 'black', 'clock', 'blue'],
+    ['clap', 'crab', 'swim', 'block', 'cloud', 'clown'],
+    ['flag', 'frog', 'star', 'clap', 'crab', 'swim', 'black', 'clock']
+  ];
+  const FAMILY = [
+    ['cat', 'hat', 'bat', 'mat', 'sat', 'rat'],
+    ['can', 'fan', 'man', 'pan', 'van', 'ran'],
+    ['pig', 'big', 'dig', 'wig', 'jig'],
+    ['hop', 'mop', 'top', 'pop', 'cop'],
+    ['bug', 'hug', 'mug', 'rug', 'jug'],
+    ['cake', 'lake', 'make', 'bake', 'rake'],
+    ['bike', 'hike', 'like', 'pike'],
+    ['rain', 'train', 'brain', 'chain', 'main'],
+    ['boat', 'coat', 'goat', 'float'],
+    ['cat', 'can', 'pig', 'hop', 'bug', 'cake', 'rain', 'boat']
+  ];
+  const RHYME = [
+    ['cat', 'hat', 'bat', 'mat'],
+    ['dog', 'frog', 'log', 'hog'],
+    ['cake', 'lake', 'make', 'bake'],
+    ['sun', 'run', 'fun', 'bun'],
+    ['star', 'car', 'far', 'jar'],
+    ['king', 'ring', 'sing', 'wing'],
+    ['light', 'night', 'right', 'sight'],
+    ['play', 'day', 'say', 'way'],
+    ['cat', 'dog', 'cake', 'sun', 'star'],
+    ['hat', 'frog', 'lake', 'run', 'car', 'ring']
+  ];
+  const SENT6 = [
+    'THE FROG CAN JUMP HIGH', 'I SEE A RED CRAB', 'MY DOG CAN SWIM FAST', 'THE STAR IS IN THE SKY',
+    'WE STOP AT THE SHOP', 'A SNAIL IS ON THE LEAF', 'THE CLOCK CAN TICK', 'I CAN CLAP MY HANDS',
+    'THE BLACK CAT SAT', 'BLUE BIRDS CAN FLY', 'WE BAKE A BIG CAKE', 'THE TRAIN IS VERY LONG',
+    'MY COAT IS ON THE HOOK', 'A GOAT CAN HOP', 'THE NIGHT IS DARK', 'I LIKE TO PLAY BALL',
+    'WHO CAN SEE THE MOON', 'WHAT IS IN THE BOX', 'WHERE IS MY HAT', 'THE PUP CAN DIG',
+    'TEN FROGS SAT ON A LOG', 'FIVE FISH SWIM BY', 'I HAVE TWO RED KITES', 'THE SUN IS HOT TODAY',
+    'CAN YOU FIND THE STAR', 'LOOK AT THE TALL TREE', 'MY PAL HAS A MAP', 'WE RUN TO THE PARK',
+    'THE SHIP IS ON THE SEA', 'A CRAB WALKS SIDEWAYS'
+  ];
+  function tenPick(list, rounds) { return range(0, 9).map(i => ({ items: list[i % list.length], rounds: rounds || 5 })); }
+  READING.push(
+    { id: 'r13', name: 'Blend Brook', mode: 'word', theme: 'creek', title: 'Beginning Blends', obstacles: 1, bossLast: true,
+      levels: tenPick(BLEND, 5) },
+    { id: 'r14', name: 'Word Family Woods', mode: 'word', theme: 'forest', title: 'Word Families', obstacles: 1, bossLast: true,
+      levels: tenPick(FAMILY, 5) },
+    { id: 'r15', name: 'Rhyme Ridge', mode: 'word', theme: 'mountain', title: 'Rhyming Words', obstacles: 1, bossLast: true,
+      levels: tenPick(RHYME, 5) },
+    { id: 'r16', name: 'Sentence Shore', mode: 'sentence', theme: 'beach', title: 'Longer Sentences', obstacles: 1, bossLast: true,
+      levels: range(0, 9).map(i => ({ items: SENT6.slice(i * 3, i * 3 + 3), rounds: 4 })) },
+    { id: 'r17', name: 'Question Cove', mode: 'mix', theme: 'ocean', title: 'Questions & Answers', obstacles: 1, bossLast: true,
+      levels: range(0, 9).map(i => ({ items: SENT6.slice(18, 24).concat(SENT6.slice((i * 2) % 20, (i * 2) % 20 + 2)), sight: ['who', 'what', 'where', 'can', 'see', 'find'].slice(i % 3, i % 3 + 4), rounds: 5 })) },
+    { id: 'r18', name: 'Story Path', mode: 'mix', theme: 'library', title: 'Story Mix', obstacles: 2, speed: 1.08, bossLast: true,
+      levels: range(0, 9).map(i => ({ items: SENT6.slice((i * 3) % 27, (i * 3) % 27 + 3), sight: SIGHT.concat(SIGHT2).slice((i * 3) % 40, (i * 3) % 40 + 4), rounds: 5 })) },
+    { id: 'r19', name: 'Blend Bridge', mode: 'word', theme: 'garden', title: 'Blend Review', obstacles: 1, bossLast: true,
+      levels: tenPick(BLEND.slice().reverse(), 5) },
+    { id: 'r20', name: 'Reader Castle', mode: 'mix', theme: 'castle', title: 'Strong Reader Mix', obstacles: 2, speed: 1.1, bossLast: true,
+      levels: range(0, 9).map(i => ({ items: SENT5.concat(SENT6).slice((i * 3) % 50, (i * 3) % 50 + 3), sight: SIGHT2.slice((i * 3) % 26, (i * 3) % 26 + 4), rounds: 5 })) }
+  );
   const MATH = [
     { id: 'm1', name: 'Number Meadow', mode: 'number', theme: 'meadow', title: 'Number Catch 1–20',
       levels: [[1, 5], [1, 5], [6, 10], [1, 10], [11, 15], [16, 20], [11, 20], [1, 20], [0, 10], [10, 20]].map(([a, b]) => ({ items: range(a, b), dots: b <= 10, rounds: 6 })) },
@@ -148,6 +213,46 @@
   // m12 level 5 used skip mapped poorly - fix after: actually I used a hack. Let me set m12 levels more cleanly below if needed.
   MATH[11].levels[4] = { items: addFacts(10, 0, (a, b) => a === b), helper: true, rounds: 10 };
   MATH[11].mode = 'math';
+  const SHAPES = ['circle', 'square', 'triangle', 'rectangle', 'star', 'heart', 'oval', 'diamond'];
+  function storyLv(rows, rounds) { return rows.map(r => ({ items: r, rounds: rounds || 6 })); }
+  MATH.push(
+    { id: 'm13', name: 'Word Problem Park', mode: 'story', theme: 'park', title: 'Simple Word Problems', obstacles: 1, bossLast: true,
+      levels: range(0, 9).map(i => ({ items: [
+        { prompt: 'Sam has 3 bones. He gets 2 more. How many?', ans: 5 },
+        { prompt: 'Mia has 8 stars. She gives 3 away. How many left?', ans: 5 },
+        { prompt: 'There are 4 pups and 4 more pups. How many?', ans: 8 },
+        { prompt: 'Leo has 10 treats. He eats 4. How many left?', ans: 6 },
+        { prompt: '2 bags have 5 bones each. How many bones?', ans: 10 },
+        { prompt: 'Ann has 7 shells. She finds 6 more. How many?', ans: 13 }
+      ].slice(i % 3, i % 3 + 4), rounds: 6 })) },
+    { id: 'm14', name: 'Place Value Plaza', mode: 'place', theme: 'city', title: 'Tens and Ones', obstacles: 1, bossLast: true,
+      levels: range(0, 9).map(i => ({ items: [
+        { prompt: 'How many tens in 10?', ans: 1 }, { prompt: 'How many tens in 20?', ans: 2 },
+        { prompt: 'How many ones in 14?', ans: 4 }, { prompt: 'How many tens in 14?', ans: 1 },
+        { prompt: 'How many tens in 30?', ans: 3 }, { prompt: 'What is 2 tens and 5 ones?', ans: 25 },
+        { prompt: 'What is 1 ten and 8 ones?', ans: 18 }, { prompt: 'How many tens in 40?', ans: 4 }
+      ].slice(i % 4, i % 4 + 4), rounds: 6 })) },
+    { id: 'm15', name: 'Shape Safari', mode: 'shape', theme: 'safari', title: 'Name the Shape', obstacles: 1, bossLast: true,
+      levels: range(0, 9).map(i => ({ items: SHAPES.slice(i % 4, i % 4 + 4), rounds: 6 })) },
+    { id: 'm16', name: 'Clock Tower', mode: 'clock', theme: 'castle', title: 'Time to the Hour', obstacles: 1, bossLast: true,
+      levels: range(0, 9).map(i => ({ items: range(1, 12).slice(i % 6, i % 6 + 5), rounds: 6 })) },
+    { id: 'm17', name: 'Coin Corner', mode: 'coin', theme: 'bakery', title: 'Pennies Nickels Dimes Quarters', obstacles: 1, bossLast: true,
+      levels: range(0, 9).map(i => ({ items: [
+        { prompt: 'penny', ans: 1, coin: 'penny' }, { prompt: 'nickel', ans: 5, coin: 'nickel' },
+        { prompt: 'dime', ans: 10, coin: 'dime' }, { prompt: 'quarter', ans: 25, coin: 'quarter' },
+        { prompt: 'penny', ans: 1, coin: 'penny' }, { prompt: 'dime', ans: 10, coin: 'dime' }
+      ].slice(i % 3, i % 3 + 4), rounds: 6 })) },
+    { id: 'm18', name: 'Compare Canyon', mode: 'compare', theme: 'desert', title: 'Greater and Smaller', obstacles: 1, bossLast: true,
+      levels: range(0, 9).map(i => ({ items: [
+        { prompt: 'Which is greater, 8 or 3?', ans: 8, other: 3 }, { prompt: 'Which is smaller, 12 or 5?', ans: 5, other: 12 },
+        { prompt: 'Which is greater, 15 or 9?', ans: 15, other: 9 }, { prompt: 'Which is smaller, 20 or 11?', ans: 11, other: 20 },
+        { prompt: 'Which is greater, 6 or 6?', ans: 6, other: 6 }, { prompt: 'Which is smaller, 4 or 14?', ans: 4, other: 14 }
+      ].slice(i % 3, i % 3 + 4), rounds: 6 })) },
+    { id: 'm19', name: 'Teen Add Trail', mode: 'math', theme: 'jungle', title: 'Add within 20', obstacles: 1, bossLast: true,
+      levels: [addFacts(12), addFacts(14), addFacts(16), addFacts(18), addFacts(20), addFacts(20, 8), addFacts(20, 10), addFacts(20, 5, (a, b) => a + b > 10), addFacts(20), addFacts(20, 9)].map((f, i) => ({ items: f, helper: i < 3, rounds: 8 })) },
+    { id: 'm20', name: 'Math Summit', mode: 'math', theme: 'volcano', title: 'Add Subtract and Missing', obstacles: 2, speed: 1.08, bossLast: true,
+      levels: [addFacts(20), subFacts(20), missAdd(20), addFacts(20).concat(subFacts(20)), missAdd(15), subFacts(18), addFacts(20, 6), missAdd(20, (a, s) => s >= 10), addFacts(20).concat(subFacts(20), missAdd(20)), addFacts(20).concat(subFacts(20))].map((f, i) => ({ items: f, helper: i < 2, rounds: 8 })) }
+  );
 
   const BONUS = [
     { id: 'b1', name: 'Squishy Playground', mode: 'mix', theme: 'playground', title: 'Bonus: Squishy Word Party', bonus: true, price: 120, side: 'reading',
@@ -183,7 +288,16 @@
     { id: 'b5', name: 'Star Kennel', mode: 'math', theme: 'galaxy', title: 'Bonus: Star Math Party', bonus: true, price: 450, side: 'math',
       levels: [addFacts(20, 0, (a, b) => a === b), missAdd(20), subFacts(20), addFacts(20), addFacts(20, 8), missAdd(20, (a, s) => s >= 10), subFacts(20, (a, b) => a >= 12), addFacts(20).concat(subFacts(20)), missAdd(20).concat(addFacts(20)), addFacts(20).concat(subFacts(20), missAdd(20))].map(f => ({ items: f, rounds: 8 })) },
     { id: 'b6', name: 'Comet Cove', mode: 'mix', theme: 'galaxy', title: 'Bonus: Comet Reading', bonus: true, price: 450, side: 'reading',
-      levels: range(0, 9).map(i => ({ items: SENT4.concat(SENT5).slice((i * 3) % 60, (i * 3) % 60 + 3), sight: SIGHT.concat(SIGHT2).slice((i * 4) % 50, (i * 4) % 50 + 4), rounds: 5 })) }
+      levels: range(0, 9).map(i => ({ items: SENT4.concat(SENT5).slice((i * 3) % 60, (i * 3) % 60 + 3), sight: SIGHT.concat(SIGHT2).slice((i * 4) % 50, (i * 4) % 50 + 4), rounds: 5 })) },
+    { id: 'b7', name: 'Squishy Garden', mode: 'word', theme: 'garden', title: 'Bonus: Garden Word Party', bonus: true, price: 600, side: 'reading', bossLast: true,
+      levels: tenPick(BLEND.concat(FAMILY), 5) },
+    { id: 'b8', name: 'Puzzle Pier', mode: 'story', theme: 'island', title: 'Bonus: Pier Puzzles', bonus: true, price: 600, side: 'math', bossLast: true,
+      levels: range(0, 9).map(i => ({ items: [
+        { prompt: 'Kim has 9 bones. She gets 4 more. How many?', ans: 13 },
+        { prompt: 'There are 16 stars. 6 blow away. How many left?', ans: 10 },
+        { prompt: '3 pups find 5 shells each. How many shells?', ans: 15 },
+        { prompt: 'Max has 20 treats and eats 8. How many left?', ans: 12 }
+      ], rounds: 6 })) }
   ];
   const ENDLESS = [
     { id: 'rE', name: 'Star Reader Circuit', mode: 'mix', theme: 'galaxy', title: 'Replayable Reader Mix', endless: true, side: 'reading', obstacles: 1, speed: 1.1,
@@ -191,11 +305,17 @@
     { id: 'mE', name: 'Star Math Circuit', mode: 'math', theme: 'galaxy', title: 'Replayable Math Mix', endless: true, side: 'math', obstacles: 1, speed: 1.08,
       levels: [addFacts(10), subFacts(10), missAdd(10), addFacts(20, 0, (a, b) => a === b), addFacts(20), subFacts(20), missAdd(20), addFacts(20).concat(subFacts(20)), missAdd(20).concat(addFacts(10)), addFacts(20).concat(subFacts(20), missAdd(20))].map((f, i) => ({ items: f, helper: i < 3, rounds: 8 })) }
   ];
+  const FREEPLAY = [
+    { id: 'rF', name: 'Puppy Picnic', mode: 'mix', theme: 'park', title: 'Free Play Reading', freeplay: true, side: 'reading', obstacles: 0, speed: 0.82,
+      levels: range(0, 9).map(i => ({ items: SENT4.slice((i * 3) % 30, (i * 3) % 30 + 3), sight: SIGHT.slice((i * 3) % 20, (i * 3) % 20 + 4), rounds: 4 })) },
+    { id: 'mF', name: 'Star Nap', mode: 'math', theme: 'meadow', title: 'Free Play Math', freeplay: true, side: 'math', obstacles: 0, speed: 0.82,
+      levels: [addFacts(10), subFacts(10), addFacts(10, 0, (a, b) => a === b), missAdd(10), addFacts(12), subFacts(12), addFacts(15), subFacts(15), addFacts(20), addFacts(10).concat(subFacts(10))].map(f => ({ items: f, helper: true, rounds: 6 })) }
+  ];
 
   // helpers
   function sentWords(s) { return s.split(' '); }
   function wordKey(w) { return String(w).toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
-  const NUM_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+  const NUM_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'twenty-one', 'twenty-two', 'twenty-three', 'twenty-four', 'twenty-five', 'twenty-six', 'twenty-seven', 'twenty-eight', 'twenty-nine', 'thirty', 'thirty-one', 'thirty-two', 'thirty-three', 'thirty-four', 'thirty-five', 'thirty-six', 'thirty-seven', 'thirty-eight', 'thirty-nine', 'forty'];
 
   // ---------- characters & shop ----------
   const PUPS = [
@@ -236,7 +356,27 @@
     { id: 'dolphin', name: 'Dolphin', say: 'Dolphin!', price: 48, sound: 'whistle' },
     { id: 'octopus', name: 'Octopus', say: 'Octopus!', price: 50, sound: 'bloop' },
     { id: 'rainbowmush', name: 'Rainbow Mushroom', say: 'Rainbow Mushroom!', price: 55, sound: 'sparkle' },
-    { id: 'duck', name: 'Puddles Duck', say: 'Puddles Duck!', price: 60, sound: 'quack' }
+    { id: 'duck', name: 'Puddles Duck', say: 'Puddles Duck!', price: 60, sound: 'quack' },
+    { id: 'wendy', name: 'Wendy Frog', say: 'Wendy Frog!', price: 70, sound: 'boing', earn: { world: 'r13' } },
+    { id: 'cam', name: 'Cam Cat', say: 'Cam Cat!', price: 80, sound: 'meow', earn: { world: 'm13' } },
+    { id: 'claire', name: 'Claire Donut', say: 'Claire Donut!', price: 45, sound: 'squeak', earn: { world: 'r14' } },
+    { id: 'ivy', name: 'Ivy Caterpillar', say: 'Ivy Caterpillar!', price: 45, sound: 'chirp', earn: { world: 'r15' } },
+    { id: 'fabian', name: 'Fabian Mushroom', say: 'Fabian Mushroom!', price: 50, sound: 'boing', earn: { world: 'm15' } },
+    { id: 'clicks', name: 'Clicks Dolphin', say: 'Clicks Dolphin!', price: 55, sound: 'whistle', earn: { world: 'm16' } },
+    { id: 'ditsy', name: 'Ditsy Octopus', say: 'Ditsy Octopus!', price: 55, sound: 'bloop', earn: { world: 'm17' } },
+    { id: 'darling', name: 'Darling Duck', say: 'Darling Duck!', price: 40, sound: 'quack', earn: { world: 'r16' } },
+    { id: 'amanita', name: 'Amanita Mushroom', say: 'Amanita Mushroom!', price: 50, sound: 'sparkle', earn: { world: 'm14' } },
+    { id: 'meowkitty', name: 'Meow Kitty', say: 'Meow Kitty!', price: 48, sound: 'meow', earn: { world: 'r17' } },
+    { id: 'bee', name: 'Minecraft Bee', say: 'Minecraft Bee!', price: 90, sound: 'chirp', earn: { world: 'm18' } },
+    { id: 'aspen', name: 'Aspen Turkey', say: 'Aspen Turkey!', price: 42, sound: 'gobble', earn: { world: 'r18' } },
+    { id: 'vivi', name: 'Vivi Rainbow', say: 'Vivi Rainbow!', price: 65, sound: 'sparkle', earn: { world: 'r19' } },
+    { id: 'amazonia', name: 'Amazonia Dolphin', say: 'Amazonia Dolphin!', price: 58, sound: 'whistle', earn: { world: 'm19' } },
+    { id: 'hedgie', name: 'Hedgie Hedgehog', say: 'Hedgie Hedgehog!', price: 52, sound: 'yip', earn: { world: 'r20' } },
+    { id: 'airy', name: 'Airy Avocado', say: 'Airy Avocado!', price: 46, sound: 'squeak', earn: { world: 'm20' } },
+    { id: 'ax', name: 'Ax Axolotl', say: 'Ax Axolotl!', price: 62, sound: 'bloop', earn: { freeplay: 'rF' } },
+    { id: 'chomps', name: 'Chomps Shark', say: 'Chomps Shark!', price: 68, sound: 'roar', earn: { freeplay: 'mF' } },
+    { id: 'scales', name: 'Scales Alligator', say: 'Scales Alligator!', price: 72, sound: 'hum', earn: { world: 'b7' } },
+    { id: 'meowchi', name: 'Blue Meowchi', say: 'Blue Meowchi!', price: 75, sound: 'meow', earn: { world: 'b8' } }
   ];
   const HATS = [
     { id: 'none', name: 'No Hat', price: 0 },
@@ -276,9 +416,13 @@
     bonk: "Bonk! Back to the checkpoint!", unlocked: 'Unlocked!', looking_good: 'Looking good!', need_stars: 'Collect more stars to get this one!',
     badge: 'You earned a mastery badge!', three_stars: 'Three stars! Amazing!', read_it: "Let's read it!", ready: 'Ready? Go!',
     squishy_cheer: 'Go go go! You can do it!', sideways: 'Turn me sideways!', red_star: 'Red star!', red_all: 'You found all three red stars!', red_two: 'Two red stars!', perfect: 'Perfect run!', jump_tip: 'Tap to jump! Tap again to jump higher!', locked_level: 'Finish the level before to open this one!', bonus_open: 'A bonus world is open!',
-    finish_world: 'You finished this world!', portal_locked: 'Finish every level to open the portal!'
+    finish_world: 'You finished this world!', portal_locked: 'Finish every level to open the portal!',
+    boss: 'Boss level! Catch the answers!', power_bone: 'Power bone!', free_play: 'Free play! Take your time.',
+    squish_gift: 'A new squishy friend joined you!', catch_shape: 'Catch the shape', catch_time: 'What hour is it?',
+    catch_coin: 'How many cents?', word_problem: 'Listen to the story', place_value: 'Tens and ones',
+    compare: 'Which number?'
   };
-  READING.concat(MATH, BONUS, ENDLESS).forEach(w => { PHRASES['world_' + w.id] = w.name + '!'; });
+  READING.concat(MATH, BONUS, ENDLESS, FREEPLAY).forEach(w => { PHRASES['world_' + w.id] = w.name + '!'; });
   PUPS.forEach(p => { PHRASES['pup_' + p.id] = p.name + '!'; });
   SQUISHIES.forEach(q => { PHRASES['sq_' + q.id] = q.say; });
   HATS.concat(TRAILS).forEach(h => { if (h.id !== 'none') PHRASES['item_' + h.id] = h.name + '!'; });
@@ -290,8 +434,12 @@
     m1: 'rowboat', m2: 'yankee', m3: 'jingle', m4: 'tell',
     m5: 'clementine', m6: 'railroad', m7: 'lou', m8: 'polly',
     m9: 'home', m10: 'buffalo', m11: 'turkey', m12: 'shortnin', mE: 'grace',
-    b1: 'spider', b2: 'camptown', b3: 'muffin', b4: 'rowboat', b5: 'twinkle', b6: 'happy'
+    b1: 'spider', b2: 'camptown', b3: 'muffin', b4: 'rowboat', b5: 'twinkle', b6: 'happy',
+    b7: 'mary', b8: 'camptown',
+    r13: 'bingo', r14: 'macdonald', r15: 'wheels', r16: 'twinkle', r17: 'happy', r18: 'mary', r19: 'london', r20: 'skip',
+    m13: 'rowboat', m14: 'yankee', m15: 'jingle', m16: 'tell', m17: 'clementine', m18: 'railroad', m19: 'lou', m20: 'home',
+    rF: 'saints', mF: 'grace'
   };
-  const D = { SONGS_FOR, PHRASES, LETTERS, LETTER_EMOJI, EMOJI, CVC, BIG, MAGICE, DIGRAPH, COMPOUND, TWOSYL, LONGV, SENT4, SENT5, SIGHT, SIGHT2, READING, MATH, BONUS, ENDLESS, PUPS, SQUISHIES, HATS, TRAILS, NUM_WORDS, sentWords, wordKey };
+  const D = { SONGS_FOR, PHRASES, LETTERS, LETTER_EMOJI, EMOJI, CVC, BIG, MAGICE, DIGRAPH, COMPOUND, TWOSYL, LONGV, BLEND, FAMILY, RHYME, SENT4, SENT5, SENT6, SIGHT, SIGHT2, SHAPES, READING, MATH, BONUS, ENDLESS, FREEPLAY, PUPS, SQUISHIES, HATS, TRAILS, NUM_WORDS, sentWords, wordKey };
   if (typeof module !== 'undefined') module.exports = D; else root.DD_DATA = D;
 })(this);
