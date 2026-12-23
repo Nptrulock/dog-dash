@@ -4,7 +4,7 @@ An ad-free, wait-free, Cat Dash-style learning runner made for Wesley (age 5), b
 Live: https://nptrulock.github.io/dog-dash/
 
 - **v2 play (Cat Dash pacing)**: each level is a short ~35-45 s auto-run that ends at a checkered finish line. **Tap to jump, tap again in the air for a higher double jump, hold to float**; swipe down (or ArrowDown) drops. Space / ArrowUp / W jump on a keyboard.
-- Targets (letters, words, numbers) come in columns at ground, one-jump and double-jump heights: be at the right height when the column reaches the pup. The prompt is spoken as each column appears, and spawning never waits for audio.
+- Targets (letters, words, numbers) come in columns at ground, one-jump and double-jump heights: be at the right height when the column reaches the pup. The prompt is spoken as each column appears, and spawning never waits for audio. Math prompts lead with the problem (`5 plus 3`, `7 minus 2`, `4 plus what makes 9`) so the numbers are heard before the catch.
 - Hazards about every 3 s: short orange spike rows, step-up ledges and step-downs, small spike pits, platforms, stairs, and a longer spike pit crossed on a thin floating platform. **No lives**: a spike, a wall or a pit just bumps the pup up (Boing!) and he keeps running. The first level of every world shows little **TAP** markers before each jump.
 - **3 red stars per level** (one on a platform, one over a pit, one up high). They show as slots on the progress bar at the top; the map and the end screen show your best. Gold stars are still the Pup Shop currency.
 - **Unlocks**: level 1 of every world (Reading and Math) is open from the start; finishing a level opens the next one in that world. Bonus worlds open when bought. No ads, no wait timers, no day gates.

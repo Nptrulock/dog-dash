@@ -269,7 +269,7 @@
   const PHRASES = {
     welcome: "Welcome to Dog Dash! Let's go, pup!", reading: 'Reading Dash!', math: 'Math Dash!', shop: 'Pick your goodest pup!',
     catch_letter: 'Catch the letter', spell: "Let's spell", build: 'Build the sentence!', find_word: 'Find the word', catch_number: 'Catch the number',
-    what_is: 'What is', plus: 'plus', minus: 'minus', equals: 'equals', says: 'says', missing: 'What number is missing?',
+    what_is: 'What is', plus: 'plus', plus_what_makes: 'plus what makes', minus: 'minus', equals: 'equals', says: 'says', missing: 'What number is missing?',
     oops_0: 'Oops, try again!', oops_1: 'Almost! Try again!', oops_2: 'Not that one. Try again!',
     praise_0: 'Woof! Awesome!', praise_1: 'Great job!', praise_2: 'You did it!', praise_3: 'Super pup!', praise_4: 'Wow, nice catch!', praise_5: 'Pawsome!',
     checkpoint: 'Checkpoint!', level_done: 'Level complete! You did it!', new_world: 'A new world is open!', again: 'Here it comes again!',

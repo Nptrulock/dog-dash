@@ -57,13 +57,19 @@
   function stopVoice() {
     if (active) { const a = active; active = null; a.nodes.forEach(n => { try { n.stop(); } catch (e) {} }); a.timers.forEach(clearTimeout); a.resolve(false); }
     if (voiceEl) try { voiceEl.pause(); } catch (e) {}
-    if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch (e) {}
+    if (window.speechSynthesis) try { speechSynthesis.cancel(); speechSynthesis.resume(); } catch (e) {}
   }
   function speakFallback(text) {
     return new Promise(res => {
       AU.fallbacks++;
       if (!window.speechSynthesis || !text) return res();
-      try { const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = .85; u.onend = u.onerror = () => res(); speechSynthesis.speak(u); setTimeout(res, 700 + text.length * 90); } catch (e) { res(); }
+      try {
+        try { speechSynthesis.cancel(); speechSynthesis.resume(); } catch (e) {}
+        const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = .95; u.onend = u.onerror = () => res();
+        // iPad Safari often drops speak() if it follows cancel() in the same turn.
+        setTimeout(() => { try { speechSynthesis.speak(u); } catch (e) { res(); } }, 40);
+        setTimeout(res, 780 + text.length * 90);
+      } catch (e) { res(); }
     });
   }
   function playSrc(src) {
@@ -96,18 +102,25 @@
     o = o || {}; const my = ++seq; stopVoice();
     if (!opts.voice) return false;
     const list = norm(items); const gap = (o.gap == null ? 60 : o.gap) / 1000;
+    AU.lastSay = list.map(it => { const c = clip(it.k, it.id); return { k: it.k, id: String(it.id), src: c.src, text: c.text }; });
     if (ctx && ctx.state === 'running') {
       const bufs = await Promise.race([Promise.all(list.map(it => { const c = clip(it.k, it.id); return c.src ? loadBuf(c.src) : null; })), wait(4000).then(() => null)]);
       if (my !== seq) return false;
       if (bufs && bufs.every(Boolean)) return (await playBuffers(list, bufs, gap)) && my === seq;
     }
+    // HTML-audio / speechSynthesis path: play clips in order, and join any failed clips into one utterance
+    // so iPad TTS says "five plus three" instead of restarting on "What is" / each word.
+    let pending = [];
+    const flushSpeak = async () => { if (!pending.length || my !== seq) { pending = []; return; } const text = pending.join(' '); pending = []; await speakFallback(text); };
     for (const it of list) {
       if (my !== seq) return false;
       if (it.on) try { it.on(); } catch (e) {}
       const c = clip(it.k, it.id); let ok = false;
       if (c.src) ok = await playSrc(c.src);
-      if (!ok && my === seq) await speakFallback(c.text);
+      if (ok) await flushSpeak();
+      else if (my === seq) pending.push(c.text);
     }
+    await flushSpeak();
     return my === seq;
   }
   // ---------------- synth sfx ----------------

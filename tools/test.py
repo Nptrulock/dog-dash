@@ -144,7 +144,36 @@ with sync_playwright() as p:
     for wid, lv in ([('r2', 0), ('m1', 0), ('m2', 0)] if QUICK else [('r2', 0), ('r3', 0), ('r4', 0), ('r5', 0), ('m1', 0), ('m2', 0), ('m3', 0), ('m4', 0), ('r1', 1)]):
         ok, res = run_auto(pg, wid, lv)
         rec(f'{tag}: {wid} L{lv+1} completes via the finish line, 3 red stars spawned+collected ({res and res["groups"]} targets)', ok and res['redSpawned'] == 3 and res['red'] == 3 and res['crossed'], res)
-    rec(f'{tag}: math equation spoken', pg.evaluate("__AU.log.some(l=>l.src&&/p\\/(what_is|plus|minus)\\.mp3/.test(l.src))"))
+    rec(f'{tag}: math equation spoken', pg.evaluate("__AU.log.some(l=>l.src&&/p\\/(plus|minus|plus_what_makes)\\.mp3/.test(l.src))"))
+    rec(f'{tag}: math prompts do not spend the window on \"What is\"', pg.evaluate("!__AU.log.some(l=>l.src&&/p\\/(what_is|missing|catch_number)\\.mp3/.test(l.src))"))
+    # Live prompt dispatch: numbers must be spoken as the group appears, before the catch cancels the line.
+    VOICE_WORLDS = [('m1', 'number'), ('m2', 'add'), ('m3', 'sub'), ('m6', 'miss'), ('m7', 'number'), ('m8', 'number'), ('mE', 'mix')]
+    for wid, kind in VOICE_WORLDS:
+        pg.evaluate("__AU.log.length=0; __AU.lastSay=null")
+        new_level(pg, f"DDGame.T.auto=false; DDGame.T.fast=false; DDGame.T.timeScale=1; __dd.playLevel(__dd.byId('{wid}'),0,true)")
+        wait_for(pg, "!!(__AU.lastSay&&__AU.lastSay.length)", 4000, 40)
+        snap = pg.evaluate("""(()=>{const s=__AU.lastSay||[], g=DDGame.state(), r=g&&g.rounds[g.round];
+          return {texts:s.map(x=>x.text), ids:s.map(x=>x.k+':'+x.id), type:r&&r.type, miss:!!(r&&r.miss), a:r&&r.a, b:r&&r.b, n:r&&r.n, op:r&&r.op};})()""")
+        texts = [t.lower() for t in (snap.get('texts') or [])]
+        lead_ok = bool(texts) and texts[0] not in ('what is', 'what number is missing?', 'catch the number', 'ready? go!')
+        if kind == 'number':
+            good = lead_ok and snap.get('n') is not None and any(str(snap['n']) == i.split(':')[-1] for i in snap.get('ids') or [])
+        elif kind == 'miss' or snap.get('miss'):
+            good = lead_ok and 'plus what makes' in texts and str(snap.get('a')) in ''.join(snap.get('ids') or [])
+        elif kind == 'sub' or snap.get('op') == '-':
+            good = lead_ok and 'minus' in texts
+        else:
+            good = lead_ok and ('plus' in texts or 'minus' in texts or 'plus what makes' in texts)
+        heard = wait_for(pg, """(()=>{const s=__AU.lastSay||[]; if(!s.length) return false;
+          const need=s.filter(x=>x.k==='n').map(x=>x.src).filter(Boolean);
+          return need.length && need.every(src=>__AU.log.some(l=>l.src===src && l.ok!==false));})()""", 3500, 40)
+        rec(f'{tag}: {wid} prompt leads with the problem and number clips start ({" / ".join(texts)})', good and heard, snap)
+        pg.evaluate("DDGame.stop()")
+    pg.evaluate("__AU.log.length=0; __AU.lastSay=null")
+    new_level(pg, "DDGame.T.auto=false; DDGame.T.fast=false; DDGame.T.timeScale=1; __dd.playLevel(__dd.byId('r1'),0,true)")
+    wait_for(pg, "!!(__AU.lastSay&&__AU.lastSay.length)", 4000, 40)
+    rec(f'{tag}: Reading Dash still says Catch the letter', pg.evaluate("(__AU.lastSay||[]).some(x=>x.id==='catch_letter')"), pg.evaluate("__AU.lastSay"))
+    pg.evaluate("DDGame.stop()")
     rec(f'{tag}: no TAP hints after level 1 of a world', pg.evaluate("(()=>{__dd.playLevel(__dd.byId('r1'),1,true);return true})()") and (pg.wait_for_timeout(1500) or True) and pg.evaluate("DDGame.state().hints.length===0"))
     pg.evaluate("DDGame.stop(); __dd.show('map')"); pg.wait_for_timeout(300)
     rec(f'{tag}: other worlds stay open without finishing earlier worlds', pg.evaluate("(()=>{const S=__dd.S();S.side='math';__dd.setWorld('math',3);__dd.renderMap();return !document.querySelector('#mapNodes .node[data-level=\"0\"]').classList.contains('locked')})()"))
