@@ -85,13 +85,15 @@ with sync_playwright() as p:
     rec(f'{tag}: map music playing (woof-sung "{ms["name"]}", notes scheduling)', ms['on'] and ms['song'] == 'entertainer' and ms['notes'] > n0 and ms['ctx'] == 'running', ms)
     songs = pg.evaluate("Object.keys(DDAudio.SONGS).map(k=>DDAudio.SONGS[k].name)")
     rec(f'{tag}: public-domain songs compile (bass/chords/drums/counter-melody + dog voice)', len(songs) >= 14 and pg.evaluate("Object.keys(DDAudio.SONGS).every(k=>{const c=DDAudio.compile(k);return c.notes.length>10&&c.chords.length>3})"), songs)
-    rec(f'{tag}: every world has a song', pg.evaluate("(()=>{const D=DD_DATA,ids=D.READING.concat(D.MATH,D.BONUS,D.ENDLESS,D.FREEPLAY||[]).map(w=>D.SONGS_FOR[w.id]);return ids.every(s=>DDAudio.SONGS[s])})()"))
+    rec(f'{tag}: every world has a song', pg.evaluate("(()=>{const D=DD_DATA,ids=D.READING.concat(D.MATH,D.GEOGRAPHY||[],D.BONUS,D.ENDLESS,D.FREEPLAY||[]).map(w=>D.SONGS_FOR[w.id]);return ids.every(s=>DDAudio.SONGS[s])})()"))
     # ---- unlocks ----
-    unl = pg.evaluate("""(()=>{const out=[];for(const side of ['reading','math']){const S=__dd.S();S.side=side;const ws=__dd.worldsFor(side);ws.forEach((w,i)=>{__dd.setWorld(side,i);__dd.renderMap();const nodes=[...document.querySelectorAll('#mapNodes .node')];out.push([w.id,nodes.length===10,!nodes[0].classList.contains('locked'),nodes[1].classList.contains('locked')])})}const S=__dd.S();S.side='reading';__dd.setWorld('reading',0);__dd.renderMap();return out})()""")
-    rec(f'{tag}: first level of EVERY world open from the start (both modes), level 2 locked', len(unl) >= 42 and all(n and a and b for _, n, a, b in unl), unl)
+    unl = pg.evaluate("""(()=>{const out=[];for(const side of ['reading','math','geography']){const S=__dd.S();S.side=side;const ws=__dd.worldsFor(side);ws.forEach((w,i)=>{__dd.setWorld(side,i);__dd.renderMap();const nodes=[...document.querySelectorAll('#mapNodes .node')];out.push([w.id,nodes.length===10,!nodes[0].classList.contains('locked'),nodes[1].classList.contains('locked')])})}const S=__dd.S();S.side='reading';__dd.setWorld('reading',0);__dd.renderMap();return out})()""")
+    rec(f'{tag}: first level of EVERY world open from the start (all modes), level 2 locked', len(unl) >= 64 and all(n and a and b for _, n, a, b in unl), unl)
     rec(f'{tag}: map has 10 nodes + portal + 5 rotating squishy cameos', pg.evaluate("document.querySelectorAll('#mapNodes .node').length==10 && document.querySelectorAll('.portalHit').length==1 && document.querySelectorAll('.cameoHit').length==5"))
-    rec(f'{tag}: every world has 10 levels', pg.evaluate("DD_DATA.READING.concat(DD_DATA.MATH,DD_DATA.BONUS,DD_DATA.ENDLESS,DD_DATA.FREEPLAY||[]).every(w=>w.levels.length===10)"))
-    rec(f'{tag}: 20 reading + 20 math worlds, 520 levels total', pg.evaluate("DD_DATA.READING.length===20 && DD_DATA.MATH.length===20 && DD_DATA.READING.concat(DD_DATA.MATH,DD_DATA.BONUS,DD_DATA.ENDLESS,DD_DATA.FREEPLAY).reduce((n,w)=>n+w.levels.length,0)===520"))
+    rec(f'{tag}: every world has 10 levels', pg.evaluate("DD_DATA.READING.concat(DD_DATA.MATH,DD_DATA.GEOGRAPHY||[],DD_DATA.BONUS,DD_DATA.ENDLESS,DD_DATA.FREEPLAY||[]).every(w=>w.levels.length===10)"))
+    rec(f'{tag}: 20 reading + 20 math + 20 geography worlds, 740 levels total', pg.evaluate("DD_DATA.READING.length===20 && DD_DATA.MATH.length===20 && DD_DATA.GEOGRAPHY.length===20 && DD_DATA.READING.concat(DD_DATA.MATH,DD_DATA.GEOGRAPHY,DD_DATA.BONUS,DD_DATA.ENDLESS,DD_DATA.FREEPLAY).reduce((n,w)=>n+w.levels.length,0)===740"))
+    rec(f'{tag}: Geography Dash tab is on the map', pg.evaluate("!!document.querySelector('.tab[data-side=\"geography\"]')"))
+    rec(f'{tag}: geography catch and name clips exist in the audio manifest', pg.evaluate("Object.keys(DD_DATA.GEO_ITEMS).every(id=>AUDIO_MANIFEST.p.includes('geo_'+id)&&AUDIO_MANIFEST.p.includes('geoname_'+id)) && AUDIO_MANIFEST.p.includes('geography')"))
     rec(f'{tag}: medal badge shows finished levels out of 10', pg.evaluate("document.querySelector('#wBadge').textContent.includes('/10')"))
     rec(f'{tag}: cameo spots rotate through all squishies', pg.evaluate("(()=>{const n=DD_DATA.SQUISHIES.length,s=new Set();for(let t=0;t<8000*n;t+=8000)__dd.cameoIds(t).forEach(i=>s.add(i));return n>=40 && s.size===n})()"))
     # ---- speed / pacing ----
@@ -108,7 +110,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(300); pg.evaluate("DDGame.state().round=1"); pg.locator('#restartBtn').click(force=True); pg.wait_for_timeout(500)
     rec(f'{tag}: restart button starts the level over', pg.evaluate("(()=>{const g=DDGame.state();return g.round===0&&g.t<1})()"))
     # ---- spawns never depend on audio ----
-    spawn_check(pg, tag, ['r1', 'r2', 'r3', 'r4', 'r5', 'm1', 'm2', 'm3', 'm4'])
+    spawn_check(pg, tag, ['r1', 'r2', 'r3', 'r4', 'r5', 'm1', 'm2', 'm3', 'm4', 'g1', 'g2'])
     # ---- P0 regression: resume at every checkpoint ----
     hookspy = "window.__ck=[]; const h=DDGame.hooks.onCheckpoint; DDGame.hooks.onCheckpoint=(r,red)=>{__ck.push(r); h(r,red)};"
     pg.evaluate(hookspy)
@@ -175,6 +177,42 @@ with sync_playwright() as p:
     wait_for(pg, "!!(__AU.lastSay&&__AU.lastSay.length)", 4000, 40)
     rec(f'{tag}: Reading Dash still says Catch the letter', pg.evaluate("(__AU.lastSay||[]).some(x=>x.id==='catch_letter')"), pg.evaluate("__AU.lastSay"))
     pg.evaluate("DDGame.stop()")
+    pg.evaluate("__AU.log.length=0; __AU.lastSay=null")
+    new_level(pg, "DDGame.T.auto=false; DDGame.T.fast=false; DDGame.T.timeScale=1; __dd.playLevel(__dd.byId('g1'),0,true)")
+    wait_for(pg, "!!(__AU.lastSay&&__AU.lastSay.length)", 4000, 40)
+    geo_prompt = pg.evaluate("""(()=>{const s=__AU.lastSay||[], g=DDGame.state(), r=g&&g.rounds[g.round];
+      return {texts:s.map(x=>x.text), ids:s.map(x=>x.k+':'+x.id), type:r&&r.type, say:r&&r.say, show:r&&r.show, ans:r&&r.ans,
+        pics:g&&g.ents.filter(e=>e.k==='bub'&&e.geo).length, hud:!!document.querySelector('#hudTarget canvas.tgGeo')};})()""")
+    geo_texts = [t.lower() for t in (geo_prompt.get('texts') or [])]
+    rec(f'{tag}: Geography prompt leads with the catch question, pictures on HUD and bubbles', geo_prompt.get('type') == 'geo' and geo_texts and geo_texts[0].startswith('catch ') and 'what is' not in geo_texts[0] and geo_prompt.get('pics', 0) >= 2 and geo_prompt.get('hud'), geo_prompt)
+    pg.evaluate("DDGame.stop()")
+    new_level(pg, "DDGame.T.auto=false; DDGame.T.fast=false; DDGame.T.timeScale=1; __dd.playLevel(__dd.byId('g1'),2,true)")
+    wait_for(pg, "!!DDGame.state() && DDGame.state().rounds[DDGame.state().round] && DDGame.state().ents.filter(e=>e.k==='bub'&&e.geo).length>=2", 4000, 40)
+    recall = pg.evaluate("""(()=>{const g=DDGame.state(), r=g.rounds[g.round]; return {ask:r.ask, show:r.show, ans:r.ans, hud:document.querySelector('#hudTarget canvas.tgGeo')&&document.querySelector('#hudTarget canvas.tgGeo').dataset.geo, pics:g.ents.filter(e=>e.k==='bub'&&e.geo).length};})()""")
+    rec(f'{tag}: later geography rounds ask by voice instead of matching the same picture', recall.get('ask') == 'recall' and recall.get('show') == 'listen' and recall.get('hud') == 'speaker' and recall.get('pics', 0) >= 2, recall)
+    named = pg.evaluate("""(()=>{const name=(document.querySelector('#hudTarget .tgGeoName')||{}).textContent||''; const ans=DDGame.state().rounds[DDGame.state().round].ans; const item=DD_DATA.geoItem(ans); return {name, want:item&&item.name, say:!!document.querySelector('#sayBtn')};})()""")
+    rec(f'{tag}: recall prompt shows the written name and the replay button', named.get('name') == named.get('want') and named.get('say'), named)
+    pg.evaluate("DDGame.stop()")
+    compass = pg.evaluate("""(()=>{
+      const tips={north:[0,-12], east:[12,0], south:[0,12], west:[-12,0]};
+      const out={};
+      for (const dir of ['north','east','south','west']) {
+        const cv=document.createElement('canvas'); cv.width=160; cv.height=160;
+        const c=cv.getContext('2d'); c.translate(80,80); DDGeoArt.drawPic(c, dir);
+        const sample=(x,y)=>[...c.getImageData(80+x,80+y,1,1).data];
+        const dark=p=>p[0]<90 && p[1]<70 && p[2]<110;
+        const cream=p=>p[0]>220 && p[1]>210 && p[2]>180;
+        out[dir]={};
+        for (const side of ['north','east','south','west']) {
+          const px=sample(tips[side][0], tips[side][1]);
+          out[dir][side]= side===dir ? dark(px) : cream(px);
+        }
+      }
+      return out;
+    })()""")
+    rec(f'{tag}: compass icons point north, east, south, and west',
+        all(compass[dir][side] for dir in compass for side in compass[dir]), compass)
+
     rec(f'{tag}: no TAP hints after level 1 of a world', pg.evaluate("(()=>{__dd.playLevel(__dd.byId('r1'),1,true);return true})()") and (pg.wait_for_timeout(1500) or True) and pg.evaluate("DDGame.state().hints.length===0"))
     pg.evaluate("DDGame.stop(); __dd.show('map')"); pg.wait_for_timeout(300)
     rec(f'{tag}: other worlds stay open without finishing earlier worlds', pg.evaluate("(()=>{const S=__dd.S();S.side='math';__dd.setWorld('math',3);__dd.renderMap();return !document.querySelector('#mapNodes .node[data-level=\"0\"]').classList.contains('locked')})()"))
@@ -208,7 +246,7 @@ with sync_playwright() as p:
     pg.evaluate("__dd.show('album')"); pg.wait_for_timeout(300)
     rec(f'{tag}: squishy album lists every friend', pg.evaluate("document.querySelectorAll('#albumGrid .item').length") == pg.evaluate("DD_DATA.SQUISHIES.length"))
     pg.evaluate("__dd.show('map')")
-    for wid, lv in [('r13', 0), ('m13', 0), ('m15', 0), ('m16', 0), ('rF', 0)]:
+    for wid, lv in [('r13', 0), ('m13', 0), ('m15', 0), ('m16', 0), ('rF', 0), ('g1', 0), ('g3', 0), ('g8', 0), ('g9', 0), ('g12', 0), ('g15', 0), ('g20', 9)]:
         ok, res = run_auto(pg, wid, lv)
         rec(f'{tag}: {wid} L{lv+1} completes via the finish line', ok and res.get('crossed'), res)
     # bonus world
@@ -255,6 +293,7 @@ with sync_playwright() as p:
     rec(f'{tag}: old 8-level worlds padded to 10; Treat Island 3 done + 7 new locked-open chain', st['done']['r1'][:8] == [True] * 8 and st['done']['r1'][8:] == [False, False] and st['done']['b2'][:3] == [True, True, True] and st['done']['b2'][3:] == [False] * 7 and len(st['best']['b2']) == 10, (st['done']['r1'], st['done']['b2']))
     rec(f'{tag}: math world index 4 migrates to Treat Island id b2', st['worldId']['math'] == 'b2' and st['worldId']['reading'] == 'b1', st.get('worldId'))
     rec(f'{tag}: new worlds padded empty; stars and owned squishies kept', st['stars'] == 13391 and 'duck' in st['owned']['squish'] and st['done']['r13'] == [False] * 10 and st['done']['m20'] == [False] * 10 and st['done']['rF'] == [False] * 10 and len(st['best']['r1']) == 10, (st['stars'], st['owned']['squish'], st['done'].get('r13')))
+    rec(f'{tag}: geography worlds padded empty without touching stars, progress, or purchases', st['stars'] == 13391 and st['done']['g1'] == [False] * 10 and st['done']['g20'] == [False] * 10 and st['done']['gE'] == [False] * 10 and st['done']['gF'] == [False] * 10 and st['worldId'].get('geography') == 'g1' and 'space' in st['owned']['pups'] and st['eq']['hat'] == 'crown', (st['stars'], st['done'].get('g1'), st.get('worldId'), st['owned']))
     pg.evaluate("document.querySelector('#startBtn').click()"); pg.wait_for_timeout(500)
     rec(f'{tag}: Treat Island map after migrate shows 10 nodes and 3/10', pg.evaluate("document.querySelector('#wName').textContent==='Treat Island' && document.querySelectorAll('#mapNodes .node').length===10 && document.querySelector('#wBadge').textContent.includes('3/10') && document.querySelector('#mapStars').textContent==='13391'"))
     rec(f'{tag}: 0 errors', not errs and not bad, (errs + bad)[:5]); ctx.close()
@@ -263,7 +302,7 @@ with sync_playwright() as p:
     ctx = chrome.new_context(viewport={'width': 1024, 'height': 768}, user_agent=IPAD_UA, has_touch=True, is_mobile=True, device_scale_factor=2, service_workers='block')
     ctx.add_init_script(NEVER_AUDIO); pg = ctx.new_page(); errs = []; bad = []; watch(pg, errs, bad)
     boot(pg); rec(f'{tag}: stub active (voice never finishes)', pg.evaluate("window.__neverAudio===true"))
-    spawn_check(pg, tag, ['r1', 'r2', 'r4', 'm1', 'm2'])
+    spawn_check(pg, tag, ['r1', 'r2', 'r4', 'm1', 'm2', 'g1'])
     resume_checks(pg, tag, 'r1', 0, full=False)
     ok, res = run_auto(pg, 'r1', 0); rec(f'{tag}: level completes with voice hung', ok and res['crossed'], res)
     rec(f'{tag}: 0 errors', not errs and not bad, (errs + bad)[:5]); ctx.close()
@@ -302,7 +341,7 @@ with sync_playwright() as p:
             if stub: ctx.add_init_script(NEVER_AUDIO)
             pg = ctx.new_page(); errs = []; bad = []; watch(pg, errs, bad)
             boot(pg); rec(f'{tag}: map shows', pg.is_visible('#map'))
-            spawn_check(pg, tag, ['r1', 'r2', 'r3', 'r4', 'r5', 'm1', 'm2', 'm3', 'm4'])
+            spawn_check(pg, tag, ['r1', 'r2', 'r3', 'r4', 'r5', 'm1', 'm2', 'm3', 'm4', 'g1'])
             resume_checks(pg, tag, 'r1', 0, full=not stub and not QUICK)
             ok, res = run_auto(pg, 'r1', 0); rec(f'{tag}: r1 L1 completes via finish line with 3 red stars', ok and res['crossed'] and res['red'] == 3, res)
             if not stub:

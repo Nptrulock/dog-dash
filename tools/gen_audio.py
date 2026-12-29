@@ -8,6 +8,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 A = os.path.join(ROOT, 'audio'); WR = os.path.join(ROOT, '..', 'wesley-reading', 'audio')
 VOICE = 'en-US-AvaNeural'; FORCE = '--force' in sys.argv
 D = json.loads(subprocess.check_output(['node', '-e', "console.log(JSON.stringify(require('./js/data.js')))"], cwd=ROOT))
+GEO = json.loads(subprocess.check_output(['node', '-e', "console.log(JSON.stringify(require('./js/geo.js')))"], cwd=ROOT))
 def key(w): return re.sub(r'^-|-$', '', re.sub(r'[^a-z0-9]+', '-', w.lower().replace("'", '')))
 words = {}
 def addw(t): words.setdefault(key(t), t.lower())
@@ -36,7 +37,12 @@ for w in D['READING'] + D['BONUS'] + D.get('ENDLESS', []) + D.get('FREEPLAY', []
                 sents[key(s)] = s if s.endswith('?') or s.endswith('.') else s
                 for t in s.replace('?', ' ').replace('.', ' ').replace(',', ' ').split(): addw(t)
 for t in D['SIGHT'] + D.get('SIGHT2', []): addw(t)
-SAY = {'i': 'I', 'a': 'a', 'wesley': 'Wesley', 'smore': "s'more", 'toastee': 'Toastee', 'read': 'read', 'live': 'live', 'lives': 'lives', 'dad': 'Dad', 'mom': 'Mom', 'doughnut': 'Doughnut', 'creeper': 'Creeper'}
+for it in GEO.get('ITEMS', {}).values():
+    addw(it.get('say') or it.get('name') or '')
+    for part in str(it.get('say') or '').replace('-', ' ').split():
+        addw(part)
+SAY = {'i': 'I', 'a': 'a', 'wesley': 'Wesley', 'smore': "s'more", 'toastee': 'Toastee', 'read': 'read', 'live': 'live', 'lives': 'lives', 'dad': 'Dad', 'mom': 'Mom', 'doughnut': 'Doughnut', 'creeper': 'Creeper',
+       'mackinac': 'Mackinaw', 'huron': 'Huron', 'tahquamenon': 'Tahquamenon', 'eiffel': 'Eiffel', 'antarctica': 'Antarctica'}
 for k, v in SAY.items():
     if k in words: words[k] = v
 SENT_FIX = {"wesley": "Wesley", "toastee": "Toastee", "i ": "I "}
@@ -86,7 +92,23 @@ async def main():
     for k, t in words.items(): jobs.append(make('w', k, t, '-5%', os.path.join(WR, 'w', k + '.mp3')))
     for k, t in sents.items(): jobs.append(make('s', k, t, '-12%'))
     for i, t in enumerate(D['NUM_WORDS']): jobs.append(make('n', str(i), t.capitalize(), '-5%'))
-    for k, t in D['PHRASES'].items(): jobs.append(make('p', k, t, '+0%'))
+    phrases = dict(D['PHRASES']); phrases.update(GEO.get('PHRASES') or {})
+    GEO_SAY = {
+        'geo_mackinac': 'Catch the Mackinaw Bridge!',
+        'geoname_mackinac': 'Mackinaw Bridge!',
+        'geo_huron': 'Catch Lake Huron!',
+        'geoname_huron': 'Lake Huron!',
+        'geo_tahqua': 'Catch Tahquamenon Falls!',
+        'geoname_tahqua': 'Tahquamenon Falls!',
+        'geo_eiffel': 'Catch the Eiffel Tower!',
+        'geoname_eiffel': 'Eiffel Tower!',
+        'fact_mackinac': 'The Mackinaw Bridge joins Michigan!',
+        'fact_huron': 'Lake Huron has a mitten shape!',
+        'fact_tahqua': 'Tahquamenon Falls are in Michigan!',
+        'fact_eiffel': 'The Eiffel Tower is in Paris!'
+    }
+    phrases.update(GEO_SAY)
+    for k, t in phrases.items(): jobs.append(make('p', k, t, '+0%'))
     await asyncio.gather(*jobs)
     have = lambda f: sorted(x[:-4] for x in os.listdir(os.path.join(A, f)) if x.endswith('.mp3'))
     man = {'voice': VOICE, **{f: have(f) for f in ['ln', 'ls', 'w', 's', 'n', 'p']}}

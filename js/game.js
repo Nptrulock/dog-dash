@@ -39,9 +39,10 @@
     if (m === 'shape') return fill(lv.items, n).map(s => ({ type: 'shape', shape: s, seq: [s] }));
     if (m === 'clock') return fill(lv.items, n).map(h => ({ type: 'clock', hour: h, seq: [h] }));
     if (m === 'story' || m === 'place' || m === 'coin' || m === 'compare') return fill(lv.items, n).map(it => ({ type: m, prompt: it.prompt, ans: it.ans, other: it.other, coin: it.coin, seq: [it.ans] }));
+    if (m === 'geo') return fill(lv.items, n).map(it => ({ type: 'geo', prompt: it.prompt, say: it.say, show: it.show, ask: it.ask || 'intro', ans: it.ans, pool: it.pool || [], seq: [it.ans] }));
     return [];
   }
-  function choicesFor(world, lvIdx, lv) { if (lv.choices) return lv.choices; if ((world.id === 'r1' || world.id === 'm1') && lvIdx < 2) return 2; return 3; }
+  function choicesFor(world, lvIdx, lv) { if (lv.choices) return lv.choices; if ((world.id === 'r1' || world.id === 'm1' || world.id === 'g1') && lvIdx < 2) return 2; return 3; }
   function distractors(r, target, k) {
     const out = new Set(), lv = G.lv;
     const add = v => { if (out.size < k && String(v).toLowerCase() !== String(target).toLowerCase()) out.add(v); };
@@ -51,6 +52,7 @@
     else if (r.type === 'sentence') { pool = shuffle(r.seq.slice(r.step + 1)).concat(shuffle(D.SIGHT.map(s => s.toUpperCase()))); }
     else if (r.type === 'sight') { pool = shuffle(lv.sight || D.SIGHT).concat(shuffle(D.SIGHT)); }
     else if (r.type === 'shape') { pool = shuffle(D.SHAPES || []); }
+    else if (r.type === 'geo') { pool = shuffle((r.pool && r.pool.length ? r.pool : [target]).concat(r.pool || [])); }
     else if (r.type === 'clock') { pool = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]); }
     else if (r.type === 'number' || r.type === 'math' || r.type === 'story' || r.type === 'place' || r.type === 'coin' || r.type === 'compare') { const lo = r.type === 'number' ? Math.min(...lv.items) : 0, hi = r.type === 'coin' ? 25 : r.type === 'place' ? 40 : r.type === 'number' ? Math.max(...lv.items) : 20; for (let d = 1; d < 6; d++) { pool.push(target + d, target - d); } if (r.type === 'compare' && r.other != null) pool.unshift(r.other); if (r.type === 'coin') pool = pool.concat([1, 5, 10, 25]); pool = shuffle(pool.slice(0, 8)).concat(pool.slice(8)).filter(v => v >= lo && v <= hi); for (let v = lo; v <= hi; v++) pool.push(v); }
     pool.forEach(add);
@@ -77,6 +79,7 @@
     if (r.type === 'story') return [['p', 'word_problem'], ['s', r.prompt]];
     if (r.type === 'place') return [['p', 'place_value'], ['s', r.prompt]];
     if (r.type === 'compare') return [['p', 'compare'], ['s', r.prompt]];
+    if (r.type === 'geo') return [['p', r.say]];
     return [];
   }
   function catchItems(r, v) {
@@ -85,6 +88,7 @@
     if (r.type === 'sentence' || r.type === 'sight') return [['w', v]];
     if (r.type === 'number' || r.type === 'math' || r.type === 'clock' || r.type === 'coin' || r.type === 'story' || r.type === 'place' || r.type === 'compare') return [['n', v]];
     if (r.type === 'shape') return [['w', v]];
+    if (r.type === 'geo') return [['p', 'geoname_' + v]];
     return [];
   }
   function doneItems(r) {
@@ -97,6 +101,7 @@
     if (r.type === 'math') return r.miss ? [['n', r.a], ['p', 'plus'], ['n', r.ans], ['p', 'equals'], ['n', r.b], pr] : [['n', r.a], ['p', r.op === '+' ? 'plus' : 'minus'], ['n', r.b], ['p', 'equals'], ['n', r.ans], pr];
     if (r.type === 'shape') return [['w', r.shape], pr];
     if (r.type === 'clock' || r.type === 'coin' || r.type === 'story' || r.type === 'place' || r.type === 'compare') return [['n', r.ans != null ? r.ans : r.hour], pr];
+    if (r.type === 'geo') { const fact = G.facts && !G.facts[r.ans] && D.PHRASES['fact_' + r.ans]; if (G.facts) G.facts[r.ans] = 1; return [['p', 'geoname_' + r.ans]].concat(fact ? [['p', 'fact_' + r.ans]] : [], [pr]); }
     return [pr];
   }
   function preloadLevel() { const it = []; G.rounds.forEach(r => { it.push(...promptItems(r), ...doneItems(r)); r.seq.forEach(v => it.push(...catchItems(r, v))); }); ['oops_0', 'oops_1', 'oops_2', 'bonk', 'level_done'].forEach(p => it.push(['p', p])); for (let i = 0; i < 6; i++) it.push(['p', 'praise_' + i]); AU.preload(it); }
@@ -114,7 +119,7 @@
       checkpoint: from, choices: choicesFor(world, lvIdx, lv),
       speed: BASEV * (world.speed || 1) * (o.speed || 1) * (1 + lvIdx * .02) * (world.bossLast && lvIdx === world.levels.length - 1 ? 1.06 : 1), boss: !!(world.bossLast && lvIdx === world.levels.length - 1), freeplay: !!world.freeplay, power: null, powerT: 0, cameo: null, cameoPool: o.cameoPool, trailT: 0, bonks: 0, respawns: 0,
       pieces: [], plats: [], gaps: [], spikes: [], slots: [], genX: 0, featN: 0, slotN: 0, grp: null, grpId: 0, groupsDone: 0, missed: false,
-      firstPrompt: true, voiceP: Promise.resolve(), finishAt: 0, finishWx: 0, finishT0: 0, crossedAt: 0, spawnLog: [], hints: [], tut: lvIdx === 0, slowT: 0, bumps: 0,
+      firstPrompt: true, voiceP: Promise.resolve(), finishAt: 0, finishWx: 0, finishT0: 0, crossedAt: 0, spawnLog: [], hints: [], tut: lvIdx === 0, slowT: 0, bumps: 0, facts: {},
       gTotal: totalGroups(rounds, 0), gBase: totalGroups(rounds, 0) - totalGroups(rounds, from) };
     G.rounds.forEach(r => r.step = 0);
     // red stars go in the feature just before these slot indexes (always reached before the level can end)
@@ -184,19 +189,22 @@
   function groundY(wx) { for (const p of G.pieces) if (wx >= p.x0 && wx <= p.x1) return p.y0 + (p.y1 - p.y0) * (wx - p.x0) / Math.max(1, p.x1 - p.x0); return null; }
   function support(wx) { let best = null; for (const d of [-16, 0, 16]) { const y = groundY(wx + d); if (y != null && (best == null || y < best)) best = y; } return best; }
   // ---------------- groups (bubbles) ----------------
-  function lanesFor(n) { return n <= 2 ? [LANE.low, LANE.mid] : [LANE.low, LANE.mid, LANE.high]; }
+  function clueRound(r) { const show = String((r && r.show) || ''); return !!(r && r.type === 'geo' && (show.indexOf('world_') === 0 || show.indexOf('lakes_') === 0 || show === 'pacific' || show === 'atlantic' || show === 'indian' || show === 'southern' || show === 'arctic')); }
+  function highLane() { return clueRound(cur()) ? GROUND - 286 : LANE.high; }
+  function lanesFor(n) { const high = highLane(); return n <= 2 ? [LANE.low, LANE.mid] : [LANE.low, LANE.mid, high]; }
   function lanes(n) { return lanesFor(n); }
   function spawnGroup(slot) {
     const r = cur(); if (!r) return;
     const target = r.seq[r.step], n = Math.min(3, G.choices), ds = distractors(r, target, n - 1), vals = shuffle([target].concat(ds)), ys = lanesFor(vals.length), id = ++G.grpId;
     const isWord = r.type === 'sentence' || r.type === 'sight' || r.type === 'shape';
+    const isGeo = r.type === 'geo';
     slot.used = true; G.grp = { id, wx: slot.wx, resolved: false, step: r.step, round: G.round };
     vals.forEach((v, i) => {
-      const label = stepLabel(r, v), w = isWord ? Math.max(84, label.length * 25 + 40) : 0;
-      G.ents.push({ k: 'bub', grp: id, wx: slot.wx, y: ys[i], r: isWord ? 32 : 38, w, v, label, ok: String(v) === String(target), col: COLORS[(id + i) % COLORS.length], dots: (r.type === 'number' && G.lv.dots) ? v : 0, ph: Math.random() * 6 });
+      const label = isGeo ? '' : stepLabel(r, v), w = isGeo ? 78 : isWord ? Math.max(84, label.length * 25 + 40) : 0;
+      G.ents.push({ k: 'bub', grp: id, wx: slot.wx, y: ys[i], r: isGeo ? 40 : isWord ? 32 : 38, w, v, label, geo: isGeo ? v : null, ok: String(v) === String(target), col: COLORS[(id + i) % COLORS.length], dots: (r.type === 'number' && G.lv.dots) ? v : 0, ph: Math.random() * 6 });
     });
     G.spawnLog.push({ t: G.t, id, slot: slot.idx, sx: slot.wx - G.dist });
-    const ty = ys[vals.indexOf(target)]; if (ty === LANE.mid) hint(slot.wx - G.speed * .36); else if (ty === LANE.high) hint(slot.wx - G.speed * .72, 'TAP TAP');
+    const ty = ys[vals.indexOf(target)]; if (ty === LANE.mid) hint(slot.wx - G.speed * .36); else if (ty === highLane()) hint(slot.wx - G.speed * .72, 'TAP TAP');
     sayPrompt(r, id);
   }
   // Speak the prompt as the group appears (about 3.5 s before it arrives). Math/number lines start immediately; reading waits at most ~1.6 s for the previous line. Never blocks spawning.
@@ -204,9 +212,10 @@
     const first = G.firstPrompt, again = G.missed; G.firstPrompt = false; G.missed = false; const my = G;
     let items;
     const mathish = r.type === 'math' || r.type === 'number';
-    const tip = first && G.lvIdx === 0 && (G.world.id === 'r1' || G.world.id === 'm1') && !G.opts.tipSeen;
-    if (mathish) {
-      // Lead with the numbers so they finish before the bubble arrives (~3 s). A late "Ready?" / "What is" used to eat that window.
+    const geoish = r.type === 'geo';
+    const tip = first && G.lvIdx === 0 && (G.world.id === 'r1' || G.world.id === 'm1' || G.world.id === 'g1') && !G.opts.tipSeen;
+    if (mathish || geoish) {
+      // Lead with the question so it finishes before the bubble arrives (~3 s). A late "Ready?" / "What is" used to eat that window.
       items = promptItems(r);
       if (tip) items = items.concat([['p', 'jump_tip']]);
     } else if (first) items = [['p', 'ready']].concat(tip ? [['p', 'jump_tip']] : [], promptItems(r));
@@ -214,7 +223,7 @@
     else items = r.step === 0 ? promptItems(r) : catchItems(r, r.seq[r.step]);
     const go = () => { if (G === my && !G.ended && G.grp && G.grp.id === id && !G.grp.resolved) G.voiceP = AU.say(items, mathish ? { gap: 40 } : undefined); };
     // Math/number prompts start as soon as the group appears. Waiting on the previous line made "What is" play and then get cancelled before the numbers.
-    if (first || mathish) go(); else Promise.race([G.voiceP, new Promise(res => setTimeout(res, T.fast ? 30 : 1600))]).then(go, go);
+    if (first || mathish || geoish) go(); else Promise.race([G.voiceP, new Promise(res => setTimeout(res, T.fast ? 30 : 1600))]).then(go, go);
   }
   function resolveGroup(e) {
     const g = G.grp; if (!g || g.resolved) return; g.resolved = true;
@@ -472,7 +481,7 @@
       const a = e.gone ? Math.max(0, 1 - (e.fade || 0) * 2) : 1; if (a <= 0) continue; c.globalAlpha = a;
       if (e.k === 'star') A.drawStar(c, sx, e.y, e.r, G.t);
       if (e.k === 'red') { const s = 1 + Math.sin(G.t * 5 + e.ph) * .08; A.drawStar(c, sx, e.y + Math.sin(G.t * 3 + e.ph) * 4, e.r * s * (e.gone ? 1 + (e.fade || 0) * 2 : 1), G.t, false, true); }
-      if (e.k === 'bub') A.drawBubble(c, sx, e.y + Math.sin(G.t * 3 + e.ph) * 4, e.r, e.label, e.col, G.t, { w: e.w, dots: e.dots, scale: e.gone ? 1 + (e.fade || 0) : 1 });
+      if (e.k === 'bub') A.drawBubble(c, sx, e.y + Math.sin(G.t * 3 + e.ph) * 4, e.r, e.label, e.col, G.t, { w: e.w, dots: e.dots, geo: e.geo, geoScale: e.geo && String(e.geo).indexOf('flag_') === 0 ? .92 : 1.02, scale: e.gone ? 1 + (e.fade || 0) : 1 });
       if (e.k === 'obs') A.drawObstacle(c, { x: sx, y: e.y, r: e.r, kind: e.kind }, G.t);
       if (e.k === 'treat') { c.font = '34px system-ui'; c.textAlign = 'center'; c.fillText(e.kind, sx, e.y + Math.sin(G.t * 5 + sx * .05) * 3); }
       if (e.k === 'pow') { c.font = '32px system-ui'; c.textAlign = 'center'; c.fillText(e.kind === 'shield' ? '🛡️' : '🧲', sx, e.y); }
@@ -498,6 +507,7 @@
   function esc(s) { return String(s).replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch])); }
   function hud() {
     const r = cur(), el = $('#hudTarget'); if (!el) return;
+    el.classList.remove('clueHud');
     let h = '';
     if (!r) h = '<div class="tgDone">🎉</div>';
     else if (r.type === 'letter') { const L = r.l; h = `<span class="tgEmoji">${D.LETTER_EMOJI[L] || ''}</span><span class="tgBig">${L.toUpperCase()}${L}</span><span class="tgDots">${r.seq.map((_, i) => `<i class="${i < r.step ? 'on' : ''}"></i>`).join('')}</span>`; }
@@ -510,9 +520,11 @@
     else if (r.type === 'clock') h = `<span class="tgLabel">Hour</span><span class="tgBig num">${r.hour}</span><span class="tgLabel">:00</span>`;
     else if (r.type === 'coin') h = `<span class="tgLabel">${esc(r.coin)}</span><span class="tgBig num">?</span>`;
     else if (r.type === 'story' || r.type === 'place' || r.type === 'compare') h = `<span class="tgSent"><b class="next">${esc(r.prompt)}</b></span>`;
+    else if (r.type === 'geo') { const show = String(r.show || ''), recall = r.ask === 'recall' || show === 'listen'; const pic = recall ? 'speaker' : show; const clue = pic.indexOf('world_') === 0 || pic.indexOf('lakes_') === 0 || pic === 'pacific' || pic === 'atlantic' || pic === 'indian' || pic === 'southern' || pic === 'arctic'; const it = (D.geoItem && D.geoItem(r.ans)) || { name: r.ans }; h = `<canvas class="tgGeo${clue ? ' clue' : ''}${recall ? ' speak' : ''}" width="${clue ? 640 : 180}" height="${clue ? 360 : 140}" data-geo="${esc(pic)}"></canvas><span class="tgGeoName">${esc(it.name)}</span>`; el.classList.toggle('clueHud', clue); }
     if (G.boss) h = '<span class="tgLabel">👑 Boss</span>' + h;
     if (G.freeplay) h = '<span class="tgLabel">🧺 Free play</span>' + h;
     el.innerHTML = h; el.dataset.type = r ? r.type : 'done';
+    if (r && r.type === 'geo' && window.DDGeoArt) DDGeoArt.paintHud(el);
     progBar();
   }
   function hudStars() { const s = $('#hudStars'); if (s) s.textContent = G.stars; }
@@ -540,7 +552,7 @@
     window.addEventListener('keyup', e => { if (isUp(e)) keys.up = 0; });
     window.addEventListener('resize', resize);
   }
-  function replayPrompt() { const r = cur(); if (r) G.voiceP = AU.say(r.step === 0 ? promptItems(r) : promptItems(r)); }
+  function replayPrompt() { const r = cur(); if (r) G.voiceP = AU.say(r.type === 'geo' || r.step === 0 ? promptItems(r) : promptItems(r)); }
   function pause(p) { if (G) { G.paused = p; if (!p) last = performance.now(); } }
   window.DDGame = { start, stop, bindInput, hooks, T, state: () => G, resize, replayPrompt, pause, jump, release, drop, bonk: () => G && bonk(), PUPX, lanes, groundY: wx => G && groundY(wx), consts: { H, TOP, BOT, GROUND, BASEV, LANE }, W: () => W };
 })();
