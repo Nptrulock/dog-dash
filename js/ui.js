@@ -417,6 +417,7 @@
     $('#pMap').onclick = leaveGame;
     $('#pMusic').onclick = () => { S.set.music = S.set.music ? 0 : 1; save(); applySound(); };
     $('#sayBtn').onclick = () => GM.replayPrompt();
+    $('#hudTarget').addEventListener('click', () => { const cv = document.querySelector('#hudTarget canvas.tgGeo.speak'); if (cv) GM.replayPrompt(); });
     $('#dAgain').onclick = () => { if (playing) playLevel(playing.w, playing.i, true); };
     $('#dMap').onclick = leaveGame;
     $('#dNext').onclick = () => { if (!playing) return leaveGame(); const { w, i } = playing; if (i < w.levels.length - 1) playLevel(w, i + 1, true); else leaveGame(); };

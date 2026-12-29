@@ -187,10 +187,32 @@ with sync_playwright() as p:
     rec(f'{tag}: Geography prompt leads with the catch question, pictures on HUD and bubbles', geo_prompt.get('type') == 'geo' and geo_texts and geo_texts[0].startswith('catch ') and 'what is' not in geo_texts[0] and geo_prompt.get('pics', 0) >= 2 and geo_prompt.get('hud'), geo_prompt)
     pg.evaluate("DDGame.stop()")
     new_level(pg, "DDGame.T.auto=false; DDGame.T.fast=false; DDGame.T.timeScale=1; __dd.playLevel(__dd.byId('g1'),2,true)")
-    wait_for(pg, "!!DDGame.state() && DDGame.state().rounds[DDGame.state().round]", 4000, 40)
+    wait_for(pg, "!!DDGame.state() && DDGame.state().rounds[DDGame.state().round] && DDGame.state().ents.filter(e=>e.k==='bub'&&e.geo).length>=2", 4000, 40)
     recall = pg.evaluate("""(()=>{const g=DDGame.state(), r=g.rounds[g.round]; return {ask:r.ask, show:r.show, ans:r.ans, hud:document.querySelector('#hudTarget canvas.tgGeo')&&document.querySelector('#hudTarget canvas.tgGeo').dataset.geo, pics:g.ents.filter(e=>e.k==='bub'&&e.geo).length};})()""")
-    rec(f'{tag}: later geography rounds ask by voice instead of matching the same picture', recall.get('ask') == 'recall' and recall.get('show') == 'listen' and recall.get('hud') == 'listen' and recall.get('pics', 0) >= 2, recall)
+    rec(f'{tag}: later geography rounds ask by voice instead of matching the same picture', recall.get('ask') == 'recall' and recall.get('show') == 'listen' and recall.get('hud') == 'speaker' and recall.get('pics', 0) >= 2, recall)
+    named = pg.evaluate("""(()=>{const name=(document.querySelector('#hudTarget .tgGeoName')||{}).textContent||''; const ans=DDGame.state().rounds[DDGame.state().round].ans; const item=DD_DATA.geoItem(ans); return {name, want:item&&item.name, say:!!document.querySelector('#sayBtn')};})()""")
+    rec(f'{tag}: recall prompt shows the written name and the replay button', named.get('name') == named.get('want') and named.get('say'), named)
     pg.evaluate("DDGame.stop()")
+    compass = pg.evaluate("""(()=>{
+      const tips={north:[0,-12], east:[12,0], south:[0,12], west:[-12,0]};
+      const out={};
+      for (const dir of ['north','east','south','west']) {
+        const cv=document.createElement('canvas'); cv.width=160; cv.height=160;
+        const c=cv.getContext('2d'); c.translate(80,80); DDGeoArt.drawPic(c, dir);
+        const sample=(x,y)=>[...c.getImageData(80+x,80+y,1,1).data];
+        const dark=p=>p[0]<90 && p[1]<70 && p[2]<110;
+        const cream=p=>p[0]>220 && p[1]>210 && p[2]>180;
+        out[dir]={};
+        for (const side of ['north','east','south','west']) {
+          const px=sample(tips[side][0], tips[side][1]);
+          out[dir][side]= side===dir ? dark(px) : cream(px);
+        }
+      }
+      return out;
+    })()""")
+    rec(f'{tag}: compass icons point north, east, south, and west',
+        all(compass[dir][side] for dir in compass for side in compass[dir]), compass)
+
     rec(f'{tag}: no TAP hints after level 1 of a world', pg.evaluate("(()=>{__dd.playLevel(__dd.byId('r1'),1,true);return true})()") and (pg.wait_for_timeout(1500) or True) and pg.evaluate("DDGame.state().hints.length===0"))
     pg.evaluate("DDGame.stop(); __dd.show('map')"); pg.wait_for_timeout(300)
     rec(f'{tag}: other worlds stay open without finishing earlier worlds', pg.evaluate("(()=>{const S=__dd.S();S.side='math';__dd.setWorld('math',3);__dd.renderMap();return !document.querySelector('#mapNodes .node[data-level=\"0\"]').classList.contains('locked')})()"))

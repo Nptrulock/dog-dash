@@ -189,7 +189,9 @@
   function groundY(wx) { for (const p of G.pieces) if (wx >= p.x0 && wx <= p.x1) return p.y0 + (p.y1 - p.y0) * (wx - p.x0) / Math.max(1, p.x1 - p.x0); return null; }
   function support(wx) { let best = null; for (const d of [-16, 0, 16]) { const y = groundY(wx + d); if (y != null && (best == null || y < best)) best = y; } return best; }
   // ---------------- groups (bubbles) ----------------
-  function lanesFor(n) { return n <= 2 ? [LANE.low, LANE.mid] : [LANE.low, LANE.mid, LANE.high]; }
+  function clueRound(r) { const show = String((r && r.show) || ''); return !!(r && r.type === 'geo' && (show.indexOf('world_') === 0 || show.indexOf('lakes_') === 0 || show === 'pacific' || show === 'atlantic' || show === 'indian' || show === 'southern' || show === 'arctic')); }
+  function highLane() { return clueRound(cur()) ? GROUND - 286 : LANE.high; }
+  function lanesFor(n) { const high = highLane(); return n <= 2 ? [LANE.low, LANE.mid] : [LANE.low, LANE.mid, high]; }
   function lanes(n) { return lanesFor(n); }
   function spawnGroup(slot) {
     const r = cur(); if (!r) return;
@@ -202,7 +204,7 @@
       G.ents.push({ k: 'bub', grp: id, wx: slot.wx, y: ys[i], r: isGeo ? 40 : isWord ? 32 : 38, w, v, label, geo: isGeo ? v : null, ok: String(v) === String(target), col: COLORS[(id + i) % COLORS.length], dots: (r.type === 'number' && G.lv.dots) ? v : 0, ph: Math.random() * 6 });
     });
     G.spawnLog.push({ t: G.t, id, slot: slot.idx, sx: slot.wx - G.dist });
-    const ty = ys[vals.indexOf(target)]; if (ty === LANE.mid) hint(slot.wx - G.speed * .36); else if (ty === LANE.high) hint(slot.wx - G.speed * .72, 'TAP TAP');
+    const ty = ys[vals.indexOf(target)]; if (ty === LANE.mid) hint(slot.wx - G.speed * .36); else if (ty === highLane()) hint(slot.wx - G.speed * .72, 'TAP TAP');
     sayPrompt(r, id);
   }
   // Speak the prompt as the group appears (about 3.5 s before it arrives). Math/number lines start immediately; reading waits at most ~1.6 s for the previous line. Never blocks spawning.
@@ -479,7 +481,7 @@
       const a = e.gone ? Math.max(0, 1 - (e.fade || 0) * 2) : 1; if (a <= 0) continue; c.globalAlpha = a;
       if (e.k === 'star') A.drawStar(c, sx, e.y, e.r, G.t);
       if (e.k === 'red') { const s = 1 + Math.sin(G.t * 5 + e.ph) * .08; A.drawStar(c, sx, e.y + Math.sin(G.t * 3 + e.ph) * 4, e.r * s * (e.gone ? 1 + (e.fade || 0) * 2 : 1), G.t, false, true); }
-      if (e.k === 'bub') A.drawBubble(c, sx, e.y + Math.sin(G.t * 3 + e.ph) * 4, e.r, e.label, e.col, G.t, { w: e.w, dots: e.dots, geo: e.geo, geoScale: e.geo && String(e.geo).indexOf('flag_') === 0 ? .78 : .7, scale: e.gone ? 1 + (e.fade || 0) : 1 });
+      if (e.k === 'bub') A.drawBubble(c, sx, e.y + Math.sin(G.t * 3 + e.ph) * 4, e.r, e.label, e.col, G.t, { w: e.w, dots: e.dots, geo: e.geo, geoScale: e.geo && String(e.geo).indexOf('flag_') === 0 ? .92 : 1.02, scale: e.gone ? 1 + (e.fade || 0) : 1 });
       if (e.k === 'obs') A.drawObstacle(c, { x: sx, y: e.y, r: e.r, kind: e.kind }, G.t);
       if (e.k === 'treat') { c.font = '34px system-ui'; c.textAlign = 'center'; c.fillText(e.kind, sx, e.y + Math.sin(G.t * 5 + sx * .05) * 3); }
       if (e.k === 'pow') { c.font = '32px system-ui'; c.textAlign = 'center'; c.fillText(e.kind === 'shield' ? '🛡️' : '🧲', sx, e.y); }
@@ -505,6 +507,7 @@
   function esc(s) { return String(s).replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch])); }
   function hud() {
     const r = cur(), el = $('#hudTarget'); if (!el) return;
+    el.classList.remove('clueHud');
     let h = '';
     if (!r) h = '<div class="tgDone">🎉</div>';
     else if (r.type === 'letter') { const L = r.l; h = `<span class="tgEmoji">${D.LETTER_EMOJI[L] || ''}</span><span class="tgBig">${L.toUpperCase()}${L}</span><span class="tgDots">${r.seq.map((_, i) => `<i class="${i < r.step ? 'on' : ''}"></i>`).join('')}</span>`; }
@@ -517,7 +520,7 @@
     else if (r.type === 'clock') h = `<span class="tgLabel">Hour</span><span class="tgBig num">${r.hour}</span><span class="tgLabel">:00</span>`;
     else if (r.type === 'coin') h = `<span class="tgLabel">${esc(r.coin)}</span><span class="tgBig num">?</span>`;
     else if (r.type === 'story' || r.type === 'place' || r.type === 'compare') h = `<span class="tgSent"><b class="next">${esc(r.prompt)}</b></span>`;
-    else if (r.type === 'geo') { const show = String(r.show || ''), recall = r.ask === 'recall' || show === 'listen'; const dir = { compass_n: 'North', compass_s: 'South', compass_e: 'East', compass_w: 'West' }[show]; const it = recall ? { name: 'Listen!' } : dir ? { name: dir } : ((D.geoItem && D.geoItem(r.ans)) || { name: r.ans }); h = `<canvas class="tgGeo" width="180" height="140" data-geo="${esc(recall ? 'listen' : show)}"></canvas><span class="tgGeoName">${esc(it.name)}</span>`; }
+    else if (r.type === 'geo') { const show = String(r.show || ''), recall = r.ask === 'recall' || show === 'listen'; const pic = recall ? 'speaker' : show; const clue = pic.indexOf('world_') === 0 || pic.indexOf('lakes_') === 0 || pic === 'pacific' || pic === 'atlantic' || pic === 'indian' || pic === 'southern' || pic === 'arctic'; const it = (D.geoItem && D.geoItem(r.ans)) || { name: r.ans }; h = `<canvas class="tgGeo${clue ? ' clue' : ''}${recall ? ' speak' : ''}" width="${clue ? 640 : 180}" height="${clue ? 360 : 140}" data-geo="${esc(pic)}"></canvas><span class="tgGeoName">${esc(it.name)}</span>`; el.classList.toggle('clueHud', clue); }
     if (G.boss) h = '<span class="tgLabel">👑 Boss</span>' + h;
     if (G.freeplay) h = '<span class="tgLabel">🧺 Free play</span>' + h;
     el.innerHTML = h; el.dataset.type = r ? r.type : 'done';
