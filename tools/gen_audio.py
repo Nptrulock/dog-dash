@@ -101,7 +101,11 @@ async def main():
         'geo_tahqua': 'Catch Tahquamenon Falls!',
         'geoname_tahqua': 'Tahquamenon Falls!',
         'geo_eiffel': 'Catch the Eiffel Tower!',
-        'geoname_eiffel': 'Eiffel Tower!'
+        'geoname_eiffel': 'Eiffel Tower!',
+        'fact_mackinac': 'The Mackinaw Bridge joins Michigan!',
+        'fact_huron': 'Lake Huron has a mitten shape!',
+        'fact_tahqua': 'Tahquamenon Falls are in Michigan!',
+        'fact_eiffel': 'The Eiffel Tower is in Paris!'
     }
     phrases.update(GEO_SAY)
     for k, t in phrases.items(): jobs.append(make('p', k, t, '+0%'))

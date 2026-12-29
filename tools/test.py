@@ -186,6 +186,11 @@ with sync_playwright() as p:
     geo_texts = [t.lower() for t in (geo_prompt.get('texts') or [])]
     rec(f'{tag}: Geography prompt leads with the catch question, pictures on HUD and bubbles', geo_prompt.get('type') == 'geo' and geo_texts and geo_texts[0].startswith('catch ') and 'what is' not in geo_texts[0] and geo_prompt.get('pics', 0) >= 2 and geo_prompt.get('hud'), geo_prompt)
     pg.evaluate("DDGame.stop()")
+    new_level(pg, "DDGame.T.auto=false; DDGame.T.fast=false; DDGame.T.timeScale=1; __dd.playLevel(__dd.byId('g1'),2,true)")
+    wait_for(pg, "!!DDGame.state() && DDGame.state().rounds[DDGame.state().round]", 4000, 40)
+    recall = pg.evaluate("""(()=>{const g=DDGame.state(), r=g.rounds[g.round]; return {ask:r.ask, show:r.show, ans:r.ans, hud:document.querySelector('#hudTarget canvas.tgGeo')&&document.querySelector('#hudTarget canvas.tgGeo').dataset.geo, pics:g.ents.filter(e=>e.k==='bub'&&e.geo).length};})()""")
+    rec(f'{tag}: later geography rounds ask by voice instead of matching the same picture', recall.get('ask') == 'recall' and recall.get('show') == 'listen' and recall.get('hud') == 'listen' and recall.get('pics', 0) >= 2, recall)
+    pg.evaluate("DDGame.stop()")
     rec(f'{tag}: no TAP hints after level 1 of a world', pg.evaluate("(()=>{__dd.playLevel(__dd.byId('r1'),1,true);return true})()") and (pg.wait_for_timeout(1500) or True) and pg.evaluate("DDGame.state().hints.length===0"))
     pg.evaluate("DDGame.stop(); __dd.show('map')"); pg.wait_for_timeout(300)
     rec(f'{tag}: other worlds stay open without finishing earlier worlds', pg.evaluate("(()=>{const S=__dd.S();S.side='math';__dd.setWorld('math',3);__dd.renderMap();return !document.querySelector('#mapNodes .node[data-level=\"0\"]').classList.contains('locked')})()"))

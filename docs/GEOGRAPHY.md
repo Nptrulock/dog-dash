@@ -2,6 +2,10 @@
 
 Geography Dash is picture-first so a 5-year-old can play while still learning to read. Spoken prompts are short catch lines in the same AvaNeural voice as the rest of Dog Dash, and they start with the question (`Catch the land!`, `Catch Michigan!`) instead of a lead-in such as `What is`.
 
+Level 1 of each world shows the matching picture once, as an introduction. Later levels ask him to listen and catch the right picture, or show a different clue: a landmark for its flag, a flag for its country, or a highlighted place on a world map or Great Lakes map. The speaker button repeats the prompt. The first correct catch of an item in a level plays a short fun fact without stopping the run.
+
+Map outlines are simplified from Natural Earth 50m data, which is public domain. Europe is drawn as the familiar western shape; Russia is shown with Asia so the Europe outline is not stretched across the top of the map.
+
 ## Curriculum
 
 | World | Name | Teaches |

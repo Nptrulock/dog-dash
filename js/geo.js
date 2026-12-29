@@ -464,10 +464,69 @@
       levels: GEOGRAPHY[0].levels.map(lv => ({ items: lv.items, rounds: 4 })) }
   ];
 
-  const PHRASES = { geography: 'Geography Dash!' };
+  const FACTS = {
+    land: 'Land is the ground!', water: 'Water is wet!', island: 'Water is all around!', peninsula: 'Land with water on three sides!',
+    michigan: 'Michigan looks like a mitten!', florida: 'Florida looks like a thumb!', usa: 'We live in the United States!',
+    canada: 'Canada is north of us!', mexico: 'Mexico is south of us!', lakes: 'Michigan touches four Great Lakes!',
+    superior: 'Superior is the biggest Great Lake!', michiganlake: 'Lake Michigan is all in the USA!',
+    huron: 'Lake Huron has a mitten shape!', erie: 'Lake Erie is the shallowest!', ontario: 'Lake Ontario is the smallest!',
+    mountain: 'A mountain is very tall!', hill: 'A hill is lower than a mountain!', valley: 'A valley sits between hills!',
+    plain: 'A plain is wide and flat!', river: 'A river flows to a lake or ocean!', lake: 'A lake has land all around!',
+    ocean: 'An ocean is huge and salty!', waterfall: 'Water falls down a cliff!', pond: 'A pond is a small lake!',
+    bay: 'A bay is water with land around it!', map: 'A map is a picture of a place!', globe: 'A globe is a round map!',
+    compass: 'A compass shows directions!', mtn_symbol: 'This map mark means mountain!', water_symbol: 'This map mark means water!',
+    tree_symbol: 'This map mark means trees!', road_symbol: 'This map mark means a road!', city_symbol: 'This map mark means a city!',
+    north: 'North is up on most maps!', south: 'South is down on most maps!', east: 'East is right on most maps!', west: 'West is left on most maps!',
+    namerica: 'We live in North America!', samerica: 'South America is south of us!', europe: 'Europe is across the Atlantic!',
+    africa: 'Africa is a big continent!', asia: 'Asia is the biggest continent!', australia: 'Australia is also a country!',
+    antarctica: 'Antarctica is icy and at the bottom!', pacific: 'The Pacific is the biggest ocean!',
+    atlantic: 'The Atlantic is east of America!', indian: 'The Indian Ocean is south of Asia!',
+    southern: 'The Southern Ocean circles Antarctica!', arctic: 'The Arctic Ocean is at the top!',
+    flag_usa: 'The USA flag has stars and stripes!', flag_canada: 'Canada has a maple leaf!', flag_mexico: 'Mexico is green, white, and red!',
+    flag_uk: 'The UK flag is called the Union Jack!', flag_france: 'France is blue, white, and red!', flag_japan: 'Japan has a red circle!',
+    flag_brazil: 'Brazil is green with a yellow diamond!', flag_australia: 'Australia has the Southern Cross!',
+    flag_italy: 'Italy is green, white, and red!', flag_germany: 'Germany is black, red, and gold!', flag_spain: 'Spain is red and yellow!',
+    flag_india: 'India has a blue wheel!', flag_china: 'China is red with yellow stars!', flag_egypt: 'Egypt is red, white, and black!',
+    flag_ireland: 'Ireland is green, white, and orange!', flag_greece: 'Greece is blue and white!',
+    uk: 'Big Ben is in the United Kingdom!', france: 'The Eiffel Tower is in France!', japan: 'Japan is an island country!',
+    brazil: 'Christ the Redeemer is in Brazil!', italy: 'The Colosseum is in Italy!', germany: 'Germany is in Europe!',
+    spain: 'Spain is next to France!', india: 'The Taj Mahal is in India!', china: 'The Great Wall is in China!',
+    egypt: 'The pyramids are in Egypt!', ireland: 'Ireland is a green island!', greece: 'Greece has many islands!',
+    liberty: 'The Statue of Liberty is in New York!', eiffel: 'The Eiffel Tower is in Paris!',
+    greatwall: 'The Great Wall is in China!', pyramids: 'The pyramids are in Egypt!', bigben: 'Big Ben is a clock tower in London!',
+    opera: 'The Opera House is in Sydney!', redeemer: 'Christ the Redeemer is in Rio!', taj: 'The Taj Mahal is in India!',
+    colosseum: 'The Colosseum is in Rome!', rushmore: 'Mount Rushmore has four faces!', goldengate: 'The Golden Gate Bridge is in California!',
+    mackinac: 'The Mackinac Bridge joins Michigan!', sleepingbear: 'Sleeping Bear Dunes are in Michigan!',
+    tahqua: 'Tahquamenon Falls are in Michigan!'
+  };
+  function clueShow(ans) {
+    if (CONTS.indexOf(ans) >= 0 || OCEANS.indexOf(ans) >= 0) return 'world_' + ans;
+    if (GLAKES.indexOf(ans) >= 0) return 'lakes_' + ans;
+    return null;
+  }
+  function reteach(worlds) {
+    worlds.forEach(w => {
+      w.levels.forEach((lv, li) => {
+        lv.items = lv.items.map(it => {
+          if (it.show && it.show !== it.ans && String(it.show).indexOf('compass_') !== 0) return Object.assign({ ask: 'clue' }, it);
+          if (li === 0) return Object.assign({}, it, { ask: 'intro', show: GLAKES.indexOf(it.ans) >= 0 ? 'lakes_' + it.ans : it.ans });
+          const clue = li >= 3 ? clueShow(it.ans) : null;
+          if (clue && GLAKES.indexOf(it.ans) < 0) return Object.assign({}, it, { ask: 'clue', show: clue });
+          if (clue && li % 2 === 1) return Object.assign({}, it, { ask: 'clue', show: clue });
+          return Object.assign({}, it, { ask: 'recall', show: 'listen' });
+        });
+      });
+    });
+  }
+  reteach(GEOGRAPHY);
+  ENDLESS[0].levels = GEOGRAPHY[19].levels.map(lv => ({ items: lv.items, rounds: 6 }));
+  FREEPLAY[0].levels = GEOGRAPHY[0].levels.map(lv => ({ items: lv.items, rounds: 4 }));
+
+  const PHRASES = { geography: 'Geography Dash!', listen_again: 'Listen!' };
   Object.keys(ITEMS).forEach(id => {
     PHRASES['geo_' + id] = ITEMS[id].catch;
     PHRASES['geoname_' + id] = ITEMS[id].say + '!';
+    if (FACTS[id]) PHRASES['fact_' + id] = FACTS[id];
   });
   PHRASES.geo_japan = 'Catch Japan!';
   PHRASES.geo_france = 'Catch France!';
@@ -484,6 +543,6 @@
   };
   SONGS_FOR.g15 = 'susanna';
 
-  const G = { ITEMS, SAY, GEOGRAPHY, ENDLESS, FREEPLAY, PHRASES, SONGS_FOR, item };
+  const G = { ITEMS, SAY, FACTS, GEOGRAPHY, ENDLESS, FREEPLAY, PHRASES, SONGS_FOR, item };
   if (typeof module !== 'undefined') module.exports = G; else root.DD_GEO = G;
 })(this);

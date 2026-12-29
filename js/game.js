@@ -39,7 +39,7 @@
     if (m === 'shape') return fill(lv.items, n).map(s => ({ type: 'shape', shape: s, seq: [s] }));
     if (m === 'clock') return fill(lv.items, n).map(h => ({ type: 'clock', hour: h, seq: [h] }));
     if (m === 'story' || m === 'place' || m === 'coin' || m === 'compare') return fill(lv.items, n).map(it => ({ type: m, prompt: it.prompt, ans: it.ans, other: it.other, coin: it.coin, seq: [it.ans] }));
-    if (m === 'geo') return fill(lv.items, n).map(it => ({ type: 'geo', prompt: it.prompt, say: it.say, show: it.show, ans: it.ans, pool: it.pool || [], seq: [it.ans] }));
+    if (m === 'geo') return fill(lv.items, n).map(it => ({ type: 'geo', prompt: it.prompt, say: it.say, show: it.show, ask: it.ask || 'intro', ans: it.ans, pool: it.pool || [], seq: [it.ans] }));
     return [];
   }
   function choicesFor(world, lvIdx, lv) { if (lv.choices) return lv.choices; if ((world.id === 'r1' || world.id === 'm1' || world.id === 'g1') && lvIdx < 2) return 2; return 3; }
@@ -101,7 +101,7 @@
     if (r.type === 'math') return r.miss ? [['n', r.a], ['p', 'plus'], ['n', r.ans], ['p', 'equals'], ['n', r.b], pr] : [['n', r.a], ['p', r.op === '+' ? 'plus' : 'minus'], ['n', r.b], ['p', 'equals'], ['n', r.ans], pr];
     if (r.type === 'shape') return [['w', r.shape], pr];
     if (r.type === 'clock' || r.type === 'coin' || r.type === 'story' || r.type === 'place' || r.type === 'compare') return [['n', r.ans != null ? r.ans : r.hour], pr];
-    if (r.type === 'geo') return [['p', 'geoname_' + r.ans], pr];
+    if (r.type === 'geo') { const fact = G.facts && !G.facts[r.ans] && D.PHRASES['fact_' + r.ans]; if (G.facts) G.facts[r.ans] = 1; return [['p', 'geoname_' + r.ans]].concat(fact ? [['p', 'fact_' + r.ans]] : [], [pr]); }
     return [pr];
   }
   function preloadLevel() { const it = []; G.rounds.forEach(r => { it.push(...promptItems(r), ...doneItems(r)); r.seq.forEach(v => it.push(...catchItems(r, v))); }); ['oops_0', 'oops_1', 'oops_2', 'bonk', 'level_done'].forEach(p => it.push(['p', p])); for (let i = 0; i < 6; i++) it.push(['p', 'praise_' + i]); AU.preload(it); }
@@ -119,7 +119,7 @@
       checkpoint: from, choices: choicesFor(world, lvIdx, lv),
       speed: BASEV * (world.speed || 1) * (o.speed || 1) * (1 + lvIdx * .02) * (world.bossLast && lvIdx === world.levels.length - 1 ? 1.06 : 1), boss: !!(world.bossLast && lvIdx === world.levels.length - 1), freeplay: !!world.freeplay, power: null, powerT: 0, cameo: null, cameoPool: o.cameoPool, trailT: 0, bonks: 0, respawns: 0,
       pieces: [], plats: [], gaps: [], spikes: [], slots: [], genX: 0, featN: 0, slotN: 0, grp: null, grpId: 0, groupsDone: 0, missed: false,
-      firstPrompt: true, voiceP: Promise.resolve(), finishAt: 0, finishWx: 0, finishT0: 0, crossedAt: 0, spawnLog: [], hints: [], tut: lvIdx === 0, slowT: 0, bumps: 0,
+      firstPrompt: true, voiceP: Promise.resolve(), finishAt: 0, finishWx: 0, finishT0: 0, crossedAt: 0, spawnLog: [], hints: [], tut: lvIdx === 0, slowT: 0, bumps: 0, facts: {},
       gTotal: totalGroups(rounds, 0), gBase: totalGroups(rounds, 0) - totalGroups(rounds, from) };
     G.rounds.forEach(r => r.step = 0);
     // red stars go in the feature just before these slot indexes (always reached before the level can end)
@@ -517,7 +517,7 @@
     else if (r.type === 'clock') h = `<span class="tgLabel">Hour</span><span class="tgBig num">${r.hour}</span><span class="tgLabel">:00</span>`;
     else if (r.type === 'coin') h = `<span class="tgLabel">${esc(r.coin)}</span><span class="tgBig num">?</span>`;
     else if (r.type === 'story' || r.type === 'place' || r.type === 'compare') h = `<span class="tgSent"><b class="next">${esc(r.prompt)}</b></span>`;
-    else if (r.type === 'geo') { const show = String(r.show || ''), dir = { compass_n: 'North', compass_s: 'South', compass_e: 'East', compass_w: 'West' }[show]; const it = dir ? { name: dir } : ((D.geoItem && D.geoItem(show)) || { name: show }); h = `<canvas class="tgGeo" width="180" height="140" data-geo="${esc(show)}"></canvas><span class="tgGeoName">${esc(it.name)}</span>`; }
+    else if (r.type === 'geo') { const show = String(r.show || ''), recall = r.ask === 'recall' || show === 'listen'; const dir = { compass_n: 'North', compass_s: 'South', compass_e: 'East', compass_w: 'West' }[show]; const it = recall ? { name: 'Listen!' } : dir ? { name: dir } : ((D.geoItem && D.geoItem(r.ans)) || { name: r.ans }); h = `<canvas class="tgGeo" width="180" height="140" data-geo="${esc(recall ? 'listen' : show)}"></canvas><span class="tgGeoName">${esc(it.name)}</span>`; }
     if (G.boss) h = '<span class="tgLabel">👑 Boss</span>' + h;
     if (G.freeplay) h = '<span class="tgLabel">🧺 Free play</span>' + h;
     el.innerHTML = h; el.dataset.type = r ? r.type : 'done';
