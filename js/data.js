@@ -423,6 +423,7 @@
     compare: 'Which number?'
   };
   READING.concat(MATH, BONUS, ENDLESS, FREEPLAY).forEach(w => { PHRASES['world_' + w.id] = w.name + '!'; });
+  PHRASES.geography = 'Geography Dash!';
   PUPS.forEach(p => { PHRASES['pup_' + p.id] = p.name + '!'; });
   SQUISHIES.forEach(q => { PHRASES['sq_' + q.id] = q.say; });
   HATS.concat(TRAILS).forEach(h => { if (h.id !== 'none') PHRASES['item_' + h.id] = h.name + '!'; });
@@ -440,6 +441,13 @@
     m13: 'rowboat', m14: 'yankee', m15: 'jingle', m16: 'tell', m17: 'clementine', m18: 'railroad', m19: 'lou', m20: 'home',
     rF: 'saints', mF: 'grace'
   };
-  const D = { SONGS_FOR, PHRASES, LETTERS, LETTER_EMOJI, EMOJI, CVC, BIG, MAGICE, DIGRAPH, COMPOUND, TWOSYL, LONGV, BLEND, FAMILY, RHYME, SENT4, SENT5, SENT6, SIGHT, SIGHT2, SHAPES, READING, MATH, BONUS, ENDLESS, FREEPLAY, PUPS, SQUISHIES, HATS, TRAILS, NUM_WORDS, sentWords, wordKey };
+  const GEO = (typeof module !== 'undefined') ? require('./geo.js') : root.DD_GEO;
+  const GEOGRAPHY = GEO.GEOGRAPHY;
+  ENDLESS.push.apply(ENDLESS, GEO.ENDLESS);
+  FREEPLAY.push.apply(FREEPLAY, GEO.FREEPLAY);
+  Object.assign(PHRASES, GEO.PHRASES);
+  Object.assign(SONGS_FOR, GEO.SONGS_FOR);
+  READING.concat(MATH, BONUS, ENDLESS, FREEPLAY, GEOGRAPHY).forEach(w => { PHRASES['world_' + w.id] = w.name + '!'; });
+  const D = { SONGS_FOR, PHRASES, LETTERS, LETTER_EMOJI, EMOJI, CVC, BIG, MAGICE, DIGRAPH, COMPOUND, TWOSYL, LONGV, BLEND, FAMILY, RHYME, SENT4, SENT5, SENT6, SIGHT, SIGHT2, SHAPES, READING, MATH, GEOGRAPHY, BONUS, ENDLESS, FREEPLAY, PUPS, SQUISHIES, HATS, TRAILS, NUM_WORDS, sentWords, wordKey, GEO_ITEMS: GEO.ITEMS, GEO_SAY: GEO.SAY, geoItem: GEO.item };
   if (typeof module !== 'undefined') module.exports = D; else root.DD_DATA = D;
 })(this);

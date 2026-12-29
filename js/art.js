@@ -195,10 +195,13 @@
     const g = c.createRadialGradient(-r * .3, -r * .4, r * .1, 0, 0, r * 1.3); g.addColorStop(0, shade(col, .55)); g.addColorStop(1, col); c.fillStyle = g; c.fill(); c.shadowBlur = 0;
     c.lineWidth = 5; c.strokeStyle = OL; c.stroke();
     ell(c, (wide ? -wide / 2 + r * .8 : -r * .4), -r * .5, r * .25, r * .13, -.5); c.fillStyle = 'rgba(255,255,255,.8)'; c.fill();
+    if (o.geo && window.DDGeoArt) { window.DDGeoArt.draw(c, o.geo, 0, 0, o.geoScale || .72); }
+    else {
     const fs = o.fs || (text.length > 2 ? r * .8 : r * 1.05);
     c.font = '800 ' + fs + 'px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
     const ty = o.dots ? -r * .12 : fs * .05;
     c.lineWidth = 7; c.strokeStyle = OL; c.lineJoin = 'round'; c.strokeText(text, 0, ty); c.fillStyle = '#fff'; c.fillText(text, 0, ty);
+    }
     if (o.dots) { c.fillStyle = '#fff'; const n = o.dots, per = n > 5 ? 5 : n; for (let i = 0; i < n; i++) { ell(c, -((per - 1) * 6) + (i % 5) * 12, r * .5 + Math.floor(i / 5) * 9, 3.6, 3.6); c.fill(); c.lineWidth = 1.5; c.strokeStyle = OL; c.stroke(); } }
     c.restore();
   }
@@ -281,7 +284,8 @@
     volcano: { sky: ['#ff8a4a', '#ffe0b0'], sun: 1, far: '#c45a32', far2: '#a34424', ground: '#8a4030', ground2: '#ffb14a', mid: 'pines', song: 'march' },
     bakery: { sky: ['#ffd6ea', '#fff4e8'], sun: 1, far: '#ffc0d8', far2: '#f0a8c4', ground: '#f0c090', ground2: '#d4a070', mid: 'candy', song: 'happy' },
     library: { sky: ['#f0d8b0', '#fff6e4'], sun: 1, far: '#d4b48a', far2: '#c4a070', ground: '#c98a52', ground2: '#a86e3c', mid: 'trees', song: 'dreamy' },
-    galaxy: { sky: ['#14082e', '#3a1a6e'], moon: 1, stars: 1, far: '#2a1458', ground: '#2a1850', ground2: '#ffcf3a', mid: 'puffs', song: 'dreamy' }
+    galaxy: { sky: ['#14082e', '#3a1a6e'], moon: 1, stars: 1, far: '#2a1458', ground: '#2a1850', ground2: '#ffcf3a', mid: 'puffs', song: 'dreamy' },
+    lakeshore: { sky: ['#7ed4ff', '#e8fbff'], sun: 1, sea: 1, ground: '#8fd46a', ground2: '#6fbf4e', mid: 'pines', song: 'happy' }
   };
   function drawScene(c, theme, W, H, scroll, t, gyOverride, noGround) {
     const T = THEMES[theme] || THEMES.backyard, gy = gyOverride || H - 64;

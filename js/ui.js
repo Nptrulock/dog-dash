@@ -3,7 +3,7 @@
   const D = window.DD_DATA, A = window.DDArt, AU = window.DDAudio, GM = window.DDGame;
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const KEY = 'dogdash.save.v2', KEY_V1 = 'dogdash.save.v1', SAVE_V = 2;
-  const ALL = D.READING.concat(D.MATH, D.BONUS, D.ENDLESS || [], D.FREEPLAY || []);
+  const ALL = D.READING.concat(D.MATH, D.GEOGRAPHY || [], D.BONUS, D.ENDLESS || [], D.FREEPLAY || []);
   const byId = id => ALL.find(w => w.id === id);
   const OLD_MAIN = { reading: ['r1', 'r2', 'r3', 'r4', 'r5'], math: ['m1', 'm2', 'm3', 'm4'] };
   const OLD_BONUS = { reading: 'b1', math: 'b2' };
@@ -11,7 +11,7 @@
   function fresh() {
     const best = {}, plays = {}, mastery = {}, done = {}; ALL.forEach(w => { best[w.id] = w.levels.map(() => 0); plays[w.id] = w.levels.map(() => 0); done[w.id] = w.levels.map(() => false); mastery[w.id] = 0; });
     return { v: SAVE_V, stars: 0, earned: 0, best, plays, done, mastery, owned: { pups: ['golden'], squish: ['toastee'], hats: ['none'], trails: ['none'], areas: [] }, eq: { char: 'pup:golden', hat: 'none', trail: 'none' },
-      side: 'reading', world: { reading: 0, math: 0 }, worldId: { reading: 'r1', math: 'm1' }, resume: null, set: { music: 1, musicVol: .7, sfx: 1, voice: 1, speed: 1, letterAudio: 'both', tipSeen: 0 }, unlockAll: false, seen: {} };
+      side: 'reading', world: { reading: 0, math: 0, geography: 0 }, worldId: { reading: 'r1', math: 'm1', geography: 'g1' }, resume: null, set: { music: 1, musicVol: .7, sfx: 1, voice: 1, speed: 1, letterAudio: 'both', tipSeen: 0 }, unlockAll: false, seen: {} };
   }
   let S = fresh();
   // v1 -> v2 migration: keeps stars, items and mastery; "done" = any v1 finish; best now = red stars (0-3); stale resume cleared.
@@ -21,13 +21,13 @@
     ['pups', 'squish', 'hats', 'trails', 'areas'].forEach(k => { n.owned[k] = [...new Set(f.owned[k].concat(arr((o.owned || {})[k])))]; });
     n.eq = Object.assign(f.eq, o.eq || {}); n.set = Object.assign(f.set, o.set || {}); n.world = Object.assign(f.world, o.world || {});
     n.worldId = Object.assign(f.worldId, o.worldId || {});
-    n.side = o.side === 'math' ? 'math' : 'reading'; n.unlockAll = !!o.unlockAll; n.seen = o.seen || {};
-    ['reading', 'math'].forEach(side => {
+    n.side = o.side === 'math' ? 'math' : o.side === 'geography' ? 'geography' : 'reading'; n.unlockAll = !!o.unlockAll; n.seen = o.seen || {};
+    ['reading', 'math', 'geography'].forEach(side => {
       if (o.worldId && o.worldId[side] && byId(o.worldId[side])) { n.worldId[side] = o.worldId[side]; return; }
-      const idx = Math.max(0, Math.floor(+((o.world || {})[side]) || 0)), main = OLD_MAIN[side], bonus = OLD_BONUS[side];
+      const idx = Math.max(0, Math.floor(+((o.world || {})[side]) || 0)), main = OLD_MAIN[side] || (side === 'geography' ? (D.GEOGRAPHY || []).map(w => w.id) : []), bonus = OLD_BONUS[side];
       if (idx < main.length) n.worldId[side] = main[idx];
-      else if (idx === main.length && n.owned.areas.includes(bonus)) n.worldId[side] = bonus;
-      else n.worldId[side] = main[0];
+      else if (bonus && idx === main.length && n.owned.areas.includes(bonus)) n.worldId[side] = bonus;
+      else n.worldId[side] = main[0] || (side === 'geography' ? 'g1' : side === 'math' ? 'm1' : 'r1');
     });
     ALL.forEach(w => {
       const ob = (o.best || {})[w.id] || [], op = (o.plays || {})[w.id] || [], od = (o.done || {})[w.id] || [];
@@ -55,7 +55,7 @@
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
   // ---------------- helpers ----------------
   function worldsFor(side) {
-    const main = side === 'reading' ? D.READING : D.MATH;
+    const main = side === 'reading' ? D.READING : side === 'math' ? D.MATH : (D.GEOGRAPHY || []);
     const endless = (D.ENDLESS || []).filter(w => w.side === side);
     const free = (D.FREEPLAY || []).filter(w => w.side === side);
     return main.concat(endless, free, D.BONUS.filter(b => b.side === side && S.owned.areas.includes(b.id)));
@@ -64,7 +64,7 @@
     const ws = worldsFor(side), id = (S.worldId && S.worldId[side]) || '';
     let idx = ws.findIndex(w => w.id === id);
     if (idx < 0) idx = Math.min(Math.max(0, S.world[side] || 0), ws.length - 1);
-    S.world[side] = idx; S.worldId = S.worldId || { reading: 'r1', math: 'm1' }; S.worldId[side] = ws[idx].id;
+    S.world[side] = idx; S.worldId = S.worldId || { reading: 'r1', math: 'm1', geography: 'g1' }; S.worldId[side] = ws[idx].id;
     return idx;
   }
   function setWorld(side, idx) {
@@ -163,7 +163,7 @@
   }
   function mapPoints(w, h, nLevels) {
     const portrait = w / h < .9, compact = !portrait && h < 520, lay = layoutPath(nLevels || 10, portrait, compact);
-    const top = portrait ? 150 : compact ? 108 : 140, bottom = compact ? 28 : 46, ah = h - top - bottom;
+    const top = portrait ? 150 : compact ? 108 : 148, bottom = compact ? 28 : 46, ah = h - top - bottom;
     const P = ([x, y]) => [x * w, top + y * ah - (portrait || compact ? 0 : 20)];
     return { portrait, compact, nodes: lay.nodes.map(P), portal: P(lay.portal), cameos: lay.cameos.map(([x, y]) => [x * w, top + y * ah]) };
   }
@@ -189,7 +189,7 @@
       if (unlocked && !dn && currentIdx < 0) currentIdx = i;
       const el = document.createElement('button'); el.className = 'node' + (unlocked ? '' : ' locked') + (dn ? ' done' : ''); el.dataset.level = i; el.dataset.red = b;
       const [x, y] = mapGeo.nodes[i]; el.style.left = x + 'px'; el.style.top = y + 'px';
-      el.innerHTML = unlocked ? `<span class="num">${i + 1}</span><span class="ico">${w.mode === 'math' || w.mode === 'number' ? '🦴' : '🎵'}</span><span class="stars red">${[0, 1, 2].map(k => `<i class="${k < b ? 'on' : 'e'}"></i>`).join('')}</span>` : '🔒';
+      el.innerHTML = unlocked ? `<span class="num">${i + 1}</span><span class="ico">${w.mode === 'math' || w.mode === 'number' ? '🦴' : w.mode === 'geo' ? '🌍' : '🎵'}</span><span class="stars red">${[0, 1, 2].map(k => `<i class="${k < b ? 'on' : 'e'}"></i>`).join('')}</span>` : '🔒';
       el.setAttribute('aria-label', 'Level ' + (i + 1));
       el.onclick = () => { if (!unlocked) { el.classList.remove('wiggle'); void el.offsetWidth; el.classList.add('wiggle'); AU.sfx('oops'); AU.say([['p', open ? 'locked_level' : 'locked_level']]); return; } AU.sfx('tap'); playLevel(w, i); };
       box.appendChild(el);
@@ -214,7 +214,7 @@
     const ws = worldsFor(S.side), i = syncWorldIndex(S.side), w = ws[i];
     if (!worldFinished(w)) { AU.sfx('oops'); AU.say([['p', 'portal_locked']]); toast('Finish every level to open the portal! 🔒'); return; }
     if (i < ws.length - 1 && worldUnlocked(S.side, i + 1)) { setWorld(S.side, i + 1); save(); AU.sfx('unlock'); confetti(60); AU.say([['p', 'world_' + ws[i + 1].id]]); renderMap(); return; }
-    const loopId = S.side === 'reading' ? 'rE' : 'mE', loopIdx = ws.findIndex(x => x.id === loopId);
+    const loopId = S.side === 'reading' ? 'rE' : S.side === 'math' ? 'mE' : 'gE', loopIdx = ws.findIndex(x => x.id === loopId);
     if (loopIdx >= 0 && loopIdx !== i) { setWorld(S.side, loopIdx); save(); AU.sfx('unlock'); confetti(60); AU.say([['p', 'world_' + loopId]]); toast('Star Circuit is open — keep dashing! ⭐'); renderMap(); return; }
     AU.sfx('unlock'); toast('You finished this world! Play any level again for more stars ⭐');
   }

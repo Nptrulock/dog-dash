@@ -39,9 +39,10 @@
     if (m === 'shape') return fill(lv.items, n).map(s => ({ type: 'shape', shape: s, seq: [s] }));
     if (m === 'clock') return fill(lv.items, n).map(h => ({ type: 'clock', hour: h, seq: [h] }));
     if (m === 'story' || m === 'place' || m === 'coin' || m === 'compare') return fill(lv.items, n).map(it => ({ type: m, prompt: it.prompt, ans: it.ans, other: it.other, coin: it.coin, seq: [it.ans] }));
+    if (m === 'geo') return fill(lv.items, n).map(it => ({ type: 'geo', prompt: it.prompt, say: it.say, show: it.show, ans: it.ans, pool: it.pool || [], seq: [it.ans] }));
     return [];
   }
-  function choicesFor(world, lvIdx, lv) { if (lv.choices) return lv.choices; if ((world.id === 'r1' || world.id === 'm1') && lvIdx < 2) return 2; return 3; }
+  function choicesFor(world, lvIdx, lv) { if (lv.choices) return lv.choices; if ((world.id === 'r1' || world.id === 'm1' || world.id === 'g1') && lvIdx < 2) return 2; return 3; }
   function distractors(r, target, k) {
     const out = new Set(), lv = G.lv;
     const add = v => { if (out.size < k && String(v).toLowerCase() !== String(target).toLowerCase()) out.add(v); };
@@ -51,6 +52,7 @@
     else if (r.type === 'sentence') { pool = shuffle(r.seq.slice(r.step + 1)).concat(shuffle(D.SIGHT.map(s => s.toUpperCase()))); }
     else if (r.type === 'sight') { pool = shuffle(lv.sight || D.SIGHT).concat(shuffle(D.SIGHT)); }
     else if (r.type === 'shape') { pool = shuffle(D.SHAPES || []); }
+    else if (r.type === 'geo') { pool = shuffle((r.pool && r.pool.length ? r.pool : [target]).concat(r.pool || [])); }
     else if (r.type === 'clock') { pool = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]); }
     else if (r.type === 'number' || r.type === 'math' || r.type === 'story' || r.type === 'place' || r.type === 'coin' || r.type === 'compare') { const lo = r.type === 'number' ? Math.min(...lv.items) : 0, hi = r.type === 'coin' ? 25 : r.type === 'place' ? 40 : r.type === 'number' ? Math.max(...lv.items) : 20; for (let d = 1; d < 6; d++) { pool.push(target + d, target - d); } if (r.type === 'compare' && r.other != null) pool.unshift(r.other); if (r.type === 'coin') pool = pool.concat([1, 5, 10, 25]); pool = shuffle(pool.slice(0, 8)).concat(pool.slice(8)).filter(v => v >= lo && v <= hi); for (let v = lo; v <= hi; v++) pool.push(v); }
     pool.forEach(add);
@@ -77,6 +79,7 @@
     if (r.type === 'story') return [['p', 'word_problem'], ['s', r.prompt]];
     if (r.type === 'place') return [['p', 'place_value'], ['s', r.prompt]];
     if (r.type === 'compare') return [['p', 'compare'], ['s', r.prompt]];
+    if (r.type === 'geo') return [['p', r.say]];
     return [];
   }
   function catchItems(r, v) {
@@ -85,6 +88,7 @@
     if (r.type === 'sentence' || r.type === 'sight') return [['w', v]];
     if (r.type === 'number' || r.type === 'math' || r.type === 'clock' || r.type === 'coin' || r.type === 'story' || r.type === 'place' || r.type === 'compare') return [['n', v]];
     if (r.type === 'shape') return [['w', v]];
+    if (r.type === 'geo') return [['p', 'geoname_' + v]];
     return [];
   }
   function doneItems(r) {
@@ -97,6 +101,7 @@
     if (r.type === 'math') return r.miss ? [['n', r.a], ['p', 'plus'], ['n', r.ans], ['p', 'equals'], ['n', r.b], pr] : [['n', r.a], ['p', r.op === '+' ? 'plus' : 'minus'], ['n', r.b], ['p', 'equals'], ['n', r.ans], pr];
     if (r.type === 'shape') return [['w', r.shape], pr];
     if (r.type === 'clock' || r.type === 'coin' || r.type === 'story' || r.type === 'place' || r.type === 'compare') return [['n', r.ans != null ? r.ans : r.hour], pr];
+    if (r.type === 'geo') return [['p', 'geoname_' + r.ans], pr];
     return [pr];
   }
   function preloadLevel() { const it = []; G.rounds.forEach(r => { it.push(...promptItems(r), ...doneItems(r)); r.seq.forEach(v => it.push(...catchItems(r, v))); }); ['oops_0', 'oops_1', 'oops_2', 'bonk', 'level_done'].forEach(p => it.push(['p', p])); for (let i = 0; i < 6; i++) it.push(['p', 'praise_' + i]); AU.preload(it); }
@@ -190,10 +195,11 @@
     const r = cur(); if (!r) return;
     const target = r.seq[r.step], n = Math.min(3, G.choices), ds = distractors(r, target, n - 1), vals = shuffle([target].concat(ds)), ys = lanesFor(vals.length), id = ++G.grpId;
     const isWord = r.type === 'sentence' || r.type === 'sight' || r.type === 'shape';
+    const isGeo = r.type === 'geo';
     slot.used = true; G.grp = { id, wx: slot.wx, resolved: false, step: r.step, round: G.round };
     vals.forEach((v, i) => {
-      const label = stepLabel(r, v), w = isWord ? Math.max(84, label.length * 25 + 40) : 0;
-      G.ents.push({ k: 'bub', grp: id, wx: slot.wx, y: ys[i], r: isWord ? 32 : 38, w, v, label, ok: String(v) === String(target), col: COLORS[(id + i) % COLORS.length], dots: (r.type === 'number' && G.lv.dots) ? v : 0, ph: Math.random() * 6 });
+      const label = isGeo ? '' : stepLabel(r, v), w = isGeo ? 78 : isWord ? Math.max(84, label.length * 25 + 40) : 0;
+      G.ents.push({ k: 'bub', grp: id, wx: slot.wx, y: ys[i], r: isGeo ? 40 : isWord ? 32 : 38, w, v, label, geo: isGeo ? v : null, ok: String(v) === String(target), col: COLORS[(id + i) % COLORS.length], dots: (r.type === 'number' && G.lv.dots) ? v : 0, ph: Math.random() * 6 });
     });
     G.spawnLog.push({ t: G.t, id, slot: slot.idx, sx: slot.wx - G.dist });
     const ty = ys[vals.indexOf(target)]; if (ty === LANE.mid) hint(slot.wx - G.speed * .36); else if (ty === LANE.high) hint(slot.wx - G.speed * .72, 'TAP TAP');
@@ -204,9 +210,10 @@
     const first = G.firstPrompt, again = G.missed; G.firstPrompt = false; G.missed = false; const my = G;
     let items;
     const mathish = r.type === 'math' || r.type === 'number';
-    const tip = first && G.lvIdx === 0 && (G.world.id === 'r1' || G.world.id === 'm1') && !G.opts.tipSeen;
-    if (mathish) {
-      // Lead with the numbers so they finish before the bubble arrives (~3 s). A late "Ready?" / "What is" used to eat that window.
+    const geoish = r.type === 'geo';
+    const tip = first && G.lvIdx === 0 && (G.world.id === 'r1' || G.world.id === 'm1' || G.world.id === 'g1') && !G.opts.tipSeen;
+    if (mathish || geoish) {
+      // Lead with the question so it finishes before the bubble arrives (~3 s). A late "Ready?" / "What is" used to eat that window.
       items = promptItems(r);
       if (tip) items = items.concat([['p', 'jump_tip']]);
     } else if (first) items = [['p', 'ready']].concat(tip ? [['p', 'jump_tip']] : [], promptItems(r));
@@ -214,7 +221,7 @@
     else items = r.step === 0 ? promptItems(r) : catchItems(r, r.seq[r.step]);
     const go = () => { if (G === my && !G.ended && G.grp && G.grp.id === id && !G.grp.resolved) G.voiceP = AU.say(items, mathish ? { gap: 40 } : undefined); };
     // Math/number prompts start as soon as the group appears. Waiting on the previous line made "What is" play and then get cancelled before the numbers.
-    if (first || mathish) go(); else Promise.race([G.voiceP, new Promise(res => setTimeout(res, T.fast ? 30 : 1600))]).then(go, go);
+    if (first || mathish || geoish) go(); else Promise.race([G.voiceP, new Promise(res => setTimeout(res, T.fast ? 30 : 1600))]).then(go, go);
   }
   function resolveGroup(e) {
     const g = G.grp; if (!g || g.resolved) return; g.resolved = true;
@@ -472,7 +479,7 @@
       const a = e.gone ? Math.max(0, 1 - (e.fade || 0) * 2) : 1; if (a <= 0) continue; c.globalAlpha = a;
       if (e.k === 'star') A.drawStar(c, sx, e.y, e.r, G.t);
       if (e.k === 'red') { const s = 1 + Math.sin(G.t * 5 + e.ph) * .08; A.drawStar(c, sx, e.y + Math.sin(G.t * 3 + e.ph) * 4, e.r * s * (e.gone ? 1 + (e.fade || 0) * 2 : 1), G.t, false, true); }
-      if (e.k === 'bub') A.drawBubble(c, sx, e.y + Math.sin(G.t * 3 + e.ph) * 4, e.r, e.label, e.col, G.t, { w: e.w, dots: e.dots, scale: e.gone ? 1 + (e.fade || 0) : 1 });
+      if (e.k === 'bub') A.drawBubble(c, sx, e.y + Math.sin(G.t * 3 + e.ph) * 4, e.r, e.label, e.col, G.t, { w: e.w, dots: e.dots, geo: e.geo, geoScale: e.geo && String(e.geo).indexOf('flag_') === 0 ? .78 : .7, scale: e.gone ? 1 + (e.fade || 0) : 1 });
       if (e.k === 'obs') A.drawObstacle(c, { x: sx, y: e.y, r: e.r, kind: e.kind }, G.t);
       if (e.k === 'treat') { c.font = '34px system-ui'; c.textAlign = 'center'; c.fillText(e.kind, sx, e.y + Math.sin(G.t * 5 + sx * .05) * 3); }
       if (e.k === 'pow') { c.font = '32px system-ui'; c.textAlign = 'center'; c.fillText(e.kind === 'shield' ? '🛡️' : '🧲', sx, e.y); }
@@ -510,9 +517,11 @@
     else if (r.type === 'clock') h = `<span class="tgLabel">Hour</span><span class="tgBig num">${r.hour}</span><span class="tgLabel">:00</span>`;
     else if (r.type === 'coin') h = `<span class="tgLabel">${esc(r.coin)}</span><span class="tgBig num">?</span>`;
     else if (r.type === 'story' || r.type === 'place' || r.type === 'compare') h = `<span class="tgSent"><b class="next">${esc(r.prompt)}</b></span>`;
+    else if (r.type === 'geo') { const show = String(r.show || ''), dir = { compass_n: 'North', compass_s: 'South', compass_e: 'East', compass_w: 'West' }[show]; const it = dir ? { name: dir } : ((D.geoItem && D.geoItem(show)) || { name: show }); h = `<canvas class="tgGeo" width="180" height="140" data-geo="${esc(show)}"></canvas><span class="tgGeoName">${esc(it.name)}</span>`; }
     if (G.boss) h = '<span class="tgLabel">👑 Boss</span>' + h;
     if (G.freeplay) h = '<span class="tgLabel">🧺 Free play</span>' + h;
     el.innerHTML = h; el.dataset.type = r ? r.type : 'done';
+    if (r && r.type === 'geo' && window.DDGeoArt) DDGeoArt.paintHud(el);
     progBar();
   }
   function hudStars() { const s = $('#hudStars'); if (s) s.textContent = G.stars; }
@@ -540,7 +549,7 @@
     window.addEventListener('keyup', e => { if (isUp(e)) keys.up = 0; });
     window.addEventListener('resize', resize);
   }
-  function replayPrompt() { const r = cur(); if (r) G.voiceP = AU.say(r.step === 0 ? promptItems(r) : promptItems(r)); }
+  function replayPrompt() { const r = cur(); if (r) G.voiceP = AU.say(r.type === 'geo' || r.step === 0 ? promptItems(r) : promptItems(r)); }
   function pause(p) { if (G) { G.paused = p; if (!p) last = performance.now(); } }
   window.DDGame = { start, stop, bindInput, hooks, T, state: () => G, resize, replayPrompt, pause, jump, release, drop, bonk: () => G && bonk(), PUPX, lanes, groundY: wx => G && groundY(wx), consts: { H, TOP, BOT, GROUND, BASEV, LANE }, W: () => W };
 })();
